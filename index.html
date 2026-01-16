@@ -1,1354 +1,37 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  Coffee, 
-  MapPin, 
-  Phone, 
-  Clock, 
-  Calendar, 
-  Utensils, 
-  ShoppingBag, 
-  Info, 
-  ChevronRight,
-  Star,
-  Leaf,
-  CheckCircle,
-  Menu as MenuIcon,
-  X,
-  Plus,
-  Minus,
-  ClipboardList,
-  AlertCircle,
-  Trash2,
-  Mic,
-  Monitor,
-  MoreHorizontal,
-  PartyPopper,
-  ExternalLink,
-  Sparkles,
-  Smile,
-  Zap,
-  Frown,
-  CloudRain,
-  BatteryCharging,
-  CreditCard,
-  Store,
-  Grid,
-  Home,
-  Bell,
-  Mail,
-  Copy,
-  Megaphone,
-  Pin
-} from 'lucide-react';
-
-const COLORS = {
-  cream: '#fdfbf7',
-  beige: '#f5f5f4',
-  latte: '#d6c0a8',
-  coffee: '#8c7b70',
-  dark: '#44403c',
-  accent: '#e7e5e4'
-};
-
-const LINE_URL = 'https://line.me/R/ti/p/@193tvjmd';
-const DUDOO_URL = 'https://www.dudooeat.com/'; 
-const SHOP_EMAIL = 'rhinocoffee2025@gmail.com'; 
-
-// Google Sheet CSV Link
-const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSqCh1ncvRzBrbYGCF4m_TjqjQEVLw7cwSsE0HzSJO8rQ2W-yXQZrhLynAFFc49yK8Z2b2UPQg519Ky/pub?gid=0&single=true&output=csv';
-
-const BentoData = [
-  { id: 'b1', name: '香煎雞腿排飯', price: 200 },
-  { id: 'b2', name: '三杯雞飯', price: 200 },
-  { id: 'b3', name: '醬燒栗子雞飯', price: 200 },
-  { id: 'b4', name: '紅燒茄汁排骨飯', price: 200 },
-  { id: 'b5', name: '馬鈴薯燉豬肉飯', price: 200 },
-  { id: 'b6', name: '塔香鮮菇（方便素）', price: 200 },
-  { id: 'b7', name: '植物肉咖哩雞（方便素）', price: 200 },
-  { id: 'b8', name: '宮爆沙朗牛肉飯', price: 220, note: '特別推薦' },
-];
-
-const MenuCategories = [
-  { id: 'food', name: 'FOOD 主餐', icon: <Utensils size={18} /> },
-  { id: 'rice', name: '飯類料理', icon: <Utensils size={18} /> },
-  { id: 'pizza', name: 'PIZZA & 甜點', icon: <Utensils size={18} /> },
-  { id: 'drink', name: 'DRINK 飲品', icon: <Coffee size={18} /> },
-];
-
-const MenuItems = {
-  food: [
-    { id: 'f1', name: '溫柔經典美式早餐', price: 300, desc: '附：貝果／丹麥／佛卡夏（三選一）' },
-    { id: 'f2', name: '厚牛雞腿美式早餐', price: 350, desc: '附：貝果／丹麥／佛卡夏（三選一），熱美式無限續杯／換飲可折 50 元' },
-    { id: 'f3', name: '經典厚牛拼盤（雙人份）', price: 480, desc: '店長嚴選推薦！附：貝果／丹麥／佛卡夏', recommend: true },
-    { id: 'f4', name: '雞腿佐泰式蘋果沙拉', price: 260, tag: '減醣餐' },
-  ],
-  rice: [
-    { id: 'r1', name: '香煎雞腿排佐飯', price: 300 },
-    { id: 'r2', name: '三杯雞佐飯', price: 300 },
-    { id: 'r3', name: '醬燒栗子雞佐飯', price: 300 },
-    { id: 'r4', name: '綠咖哩雞佐飯', price: 300, note: '小辣' },
-    { id: 'r5', name: '馬鈴薯燉豬肉佐飯', price: 300 },
-    { id: 'r6', name: '紅燒茄汁排骨佐飯', price: 300 },
-    { id: 'r7', name: '宮爆炒明牛肉佐飯', price: 320 },
-    { id: 'r8', name: '私房牛肉麵', price: 300 },
-    { id: 'r9', name: '植物肉咖哩雞佐飯', price: 300, tag: '植物肉' },
-    { id: 'r10', name: '塔香鮮菇佐飯', price: 300, tag: '植物肉' },
-  ],
-  pizza: [
-    { id: 'p1', name: 'PIZZA - 德式香腸', price: 200, type: 'pizza' },
-    { id: 'p2', name: 'PIZZA - 鮪魚西西里', price: 200, type: 'pizza' },
-    { id: 'p3', name: 'PIZZA - 辣菇爆雞', price: 200, type: 'pizza' },
-    { id: 'p4', name: 'PIZZA - 騎士們', price: 200, type: 'pizza' },
-    { id: 'p5', name: 'PIZZA - 夏威夷', price: 200, type: 'pizza' },
-    { id: 'd1', name: '脆糖肉桂捲 (單點)', price: 130 },
-    { id: 'd2', name: '檸檬糖霜蛋糕 (單點)', price: 160 },
-    { id: 'd3', name: '核果巧克力磅蛋糕 (單點)', price: 160 },
-  ],
-  drink: [
-    { id: 'k1', name: '隱藏飲品', price: 150, note: '冰' },
-    { id: 'k2', name: '水果茶', price: 150, note: '冰' },
-    { id: 'k3', name: '抹茶拿鐵', price: 140, note: '冰／熱' },
-    { id: 'k4', name: '黑玉歐蕾', price: 140, note: '冰／熱' },
-    { id: 'k5', name: '經典美式', price: 100, note: 'Single' },
-    { id: 'k6', name: '香草拿鐵', price: 140, note: 'Single' },
-    { id: 'k7', name: '手沖 - 花神', price: 180, note: '冰／熱' },
-    { id: 'k8', name: '特調 - 紫色夢幻', price: 130, note: '冰／熱' },
-  ]
-};
-
-const MOODS = [
-  { id: 'happy', label: '開心慶祝', icon: <PartyPopper size={24} />, color: 'bg-yellow-100 text-yellow-700', desc: '適合來點豐盛的或是甜點！' },
-  { id: 'tired', label: '疲憊想睡', icon: <BatteryCharging size={24} />, color: 'bg-blue-100 text-blue-700', desc: '你需要咖啡因或是療癒燉肉。' },
-  { id: 'stressed', label: '壓力山大', icon: <Zap size={24} />, color: 'bg-red-100 text-red-700', desc: '吃點重口味或甜食發洩一下吧！' },
-  { id: 'light', label: '想吃清淡', icon: <Leaf size={24} />, color: 'bg-green-100 text-green-700', desc: '蔬食或沙拉是你的好朋友。' },
-  { id: 'hungry', label: '超級餓', icon: <Utensils size={24} />, color: 'bg-orange-100 text-orange-700', desc: '大份量的飯麵來滿足你！' },
-];
-
-const RECOMMENDATIONS = {
-  happy: ['f3', 'p5', 'd3', 'k8'], 
-  tired: ['k6', 'r5', 'k7', 'r2'], 
-  stressed: ['r7', 'd1', 'p3', 'r4'], 
-  light: ['f4', 'r10', 'r9', 'k2'], 
-  hungry: ['r1', 'r8', 'f2', 'r7'], 
-};
-
-// Toast Component
-const Toast = ({ message, type, onClose }) => {
-  useEffect(() => {
-    const timer = setTimeout(onClose, 3000);
-    return () => clearTimeout(timer);
-  }, [onClose]);
-
-  const bgColors = {
-    success: 'bg-[#44403c] text-white',
-    error: 'bg-red-500 text-white',
-    info: 'bg-[#8c7b70] text-white'
-  };
-
-  return (
-    <div className={`fixed top-24 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-full shadow-lg z-[100] flex items-center gap-2 animate-fade-in ${bgColors[type] || bgColors.info}`}>
-      {type === 'success' && <CheckCircle size={18} />}
-      {type === 'error' && <AlertCircle size={18} />}
-      {type === 'info' && <Info size={18} />}
-      <span className="font-bold text-sm tracking-wide">{message}</span>
-    </div>
-  );
-};
-
-// Simple CSV Parser
-const parseCSV = (text) => {
-  const lines = text.split('\n').filter(line => line.trim() !== '');
-  if (lines.length < 2) return []; 
-
-  const headers = lines[0].split(',').map(h => h.trim());
-  
-  return lines.slice(1).map((line, index) => {
-    const values = line.split(','); 
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>溫柔時光Life&Coffee</title>
     
-    // Assuming Column Order: startDate, endDate, content, isPinned
-    // Mapping safely even if some columns are empty
-    const item = {
-      id: index,
-      startDate: values[0]?.trim(),
-      endDate: values[1]?.trim(),
-      content: values[2]?.replace(/^"|"$/g, '').trim(), 
-      isPinned: values[3]?.trim().toLowerCase() === 'true'
-    };
-    return item;
-  });
-};
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 引入 Babel 用於解析 JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-export default function App() {
-  const [activeTab, setActiveTab] = useState(() => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        return localStorage.getItem('rhino_active_tab') || 'home';
+    <!-- 設定 Import Map 以便使用 ES Modules -->
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.344.0"
       }
-    } catch (e) {
-      console.warn('LocalStorage access denied', e);
     }
-    return 'home';
-  });
+    </script>
 
-  // Toast State
-  const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
-
-  const showToast = (message, type = 'info') => {
-    setToast({ show: true, message, type });
-  };
-
-  // News State
-  const [newsData, setNewsData] = useState([]);
-  const [loadingNews, setLoadingNews] = useState(true);
-
-  useEffect(() => {
-    try {
-      if (typeof window !== 'undefined' && window.localStorage) {
-        localStorage.setItem('rhino_active_tab', activeTab);
-      }
-    } catch (e) {
-      // ignore
-    }
-  }, [activeTab]);
-
-  // Fetch News from Google Sheet
-  useEffect(() => {
-    const fetchNews = async () => {
-      try {
-        const response = await fetch(GOOGLE_SHEET_CSV_URL);
-        const text = await response.text();
-        const parsedData = parseCSV(text);
-        setNewsData(parsedData);
-      } catch (error) {
-        console.error("Error fetching news:", error);
-      } finally {
-        setLoadingNews(false);
-      }
-    };
-
-    fetchNews();
-  }, []);
-
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-    
-  // Reservation State
-  const [reservationType, setReservationType] = useState('table');
-  const [formData, setFormData] = useState({
-    eventName: '', 
-    name: '',
-    phone: '',
-    date: '',
-    time: '',
-    endTime: '', 
-    people: 2,
-    notes: '',
-    equipment: [],
-    otherEquipment: ''
-  });
-  const [cart, setCart] = useState({}); 
-  const [dateError, setDateError] = useState(''); 
-
-  const [menuCart, setMenuCart] = useState({}); 
-  const [paymentMethod, setPaymentMethod] = useState('counter');
-
-  const [bentoCart, setBentoCart] = useState({});
-  const [bentoFormData, setBentoFormData] = useState({
-    name: '', 
-    date: '',
-    time: '',
-    phone: ''
-  });
-  const [bentoDateError, setBentoDateError] = useState('');
-
-  const [showMenuInReservation, setShowMenuInReservation] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState(null);
-
-  // Mood Quiz State
-  const [showMoodModal, setShowMoodModal] = useState(false);
-  const [selectedMood, setSelectedMood] = useState(null);
-  const [recommendedItem, setRecommendedItem] = useState(null);
-
-  // Process Bulletin Board Data
-  const displayNews = useMemo(() => {
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
-    
-    return newsData
-      .filter(item => {
-        if (!item.startDate || !item.endDate) return false;
-        return item.startDate <= today && item.endDate >= today;
-      })
-      .sort((a, b) => {
-        if (a.isPinned !== b.isPinned) {
-          return a.isPinned ? -1 : 1;
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
         }
-        return new Date(b.startDate) - new Date(a.startDate);
-      });
-  }, [newsData]);
-
-  // --- UTILS ---
-  const generateTimeSlots = (dateStr) => {
-    if (!dateStr) return [];
-    const date = new Date(dateStr);
-    const day = date.getDay(); // 0-6 Sun-Sat
-    const slots = [];
-    
-    // Closed on Mon (1) and Tue (2)
-    if (day === 1 || day === 2) return [];
-
-    let startHour = 7;
-    let startMin = 0;
-    let endHour, endMin;
-
-    if (day === 0 || day === 6) { // Sat, Sun
-      endHour = 17; 
-      endMin = 0;
-    } else { // Wed, Thu, Fri
-      endHour = 15; 
-      endMin = 0;
-    }
-
-    let currentH = startHour;
-    let currentM = startMin;
-    while (currentH < endHour || (currentH === endHour && currentM <= endMin)) {
-      const hStr = currentH.toString().padStart(2, '0');
-      const mStr = currentM.toString().padStart(2, '0');
-      slots.push(`${hStr}:${mStr}`);
-      currentM += 30;
-      if (currentM >= 60) {
-        currentH++;
-        currentM = 0;
-      }
-    }
-    return slots;
-  };
-
-  const generateSpaceStartTimes = () => {
-    const slots = [];
-    for (let h = 7; h <= 19; h++) {
-      slots.push(`${h.toString().padStart(2, '0')}:00`);
-      if (h < 19) slots.push(`${h.toString().padStart(2, '0')}:30`);
-    }
-    return slots;
-  };
-
-  const generateSpaceEndTimes = () => {
-    const slots = [];
-    for (let h = 9; h <= 21; h++) {
-      slots.push(`${h.toString().padStart(2, '0')}:00`);
-      if (h < 21) slots.push(`${h.toString().padStart(2, '0')}:30`);
-    }
-    return slots;
-  };
-
-  const generateBentoTimeSlots = (dateStr) => {
-    if (!dateStr) return [];
-    const date = new Date(dateStr);
-    const day = date.getDay();
-    const slots = [];
-    
-    // Closed Mon, Tue
-    if (day === 1 || day === 2) return [];
-
-    // Bento pickup usually starts a bit later, e.g. 10am
-    let startHour = 10; 
-    let startMin = 0;
-    let endHour, endMin;
-
-    if (day === 0 || day === 6) { // Sat, Sun (Close 17:00)
-      endHour = 16; 
-      endMin = 30;
-    } else { // Wed-Fri (Close 15:00)
-      endHour = 14; 
-      endMin = 30;
-    }
-
-    let currentH = startHour;
-    let currentM = startMin;
-    while (currentH < endHour || (currentH === endHour && currentM <= endMin)) {
-      const hStr = currentH.toString().padStart(2, '0');
-      const mStr = currentM.toString().padStart(2, '0');
-      slots.push(`${hStr}:${mStr}`);
-      currentM += 30;
-      if (currentM >= 60) {
-        currentH++;
-        currentM = 0;
-      }
-    }
-    return slots;
-  };
-
-  const copyOrderToClipboard = (text) => {
-    const textArea = document.createElement("textarea");
-    textArea.value = text;
-    textArea.style.position = "fixed";
-    textArea.style.left = "-9999px";
-    textArea.style.top = "0";
-    document.body.appendChild(textArea);
-    textArea.focus();
-    textArea.select();
-      
-    let successful = false;
-    try {
-      successful = document.execCommand('copy');
-    } catch (err) {
-      console.error('Copy failed', err);
-    }
-    document.body.removeChild(textArea);
-    return successful;
-  };
-
-  const sendViaLine = (message) => {
-    if (copyOrderToClipboard(message)) {
-      setSubmitStatus('copied');
-      window.open(LINE_URL, '_blank');
-    } else {
-      showToast("自動複製失敗，請手動複製", "error");
-      setTimeout(() => window.open(LINE_URL, '_blank'), 1500);
-    }
-  };
-
-  const sendViaEmail = (message, subject) => {
-    if (copyOrderToClipboard(message)) {
-      showToast('訂單已複製，正開啟郵件軟體...', 'success');
-      const mailtoLink = `mailto:${SHOP_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-      window.location.href = mailtoLink;
-    } else {
-      showToast('複製失敗', 'error');
-    }
-  };
-
-  // --- HANDLERS ---
-
-  const handleMoodSelect = (mood) => {
-    setSelectedMood(mood);
-    const possibleIds = RECOMMENDATIONS[mood.id];
-    const randomId = possibleIds[Math.floor(Math.random() * possibleIds.length)];
-    let foundItem = null;
-    let foundCategory = '';
-      
-    const bento = BentoData.find(b => b.id === randomId);
-    if (bento) {
-      foundItem = bento;
-      foundCategory = 'bento';
-    } else {
-      Object.entries(MenuItems).forEach(([cat, items]) => {
-        const item = items.find(i => i.id === randomId);
-        if (item) {
-          foundItem = item;
-          foundCategory = 'menu'; 
+        h1, h2, h3, .font-serif {
+            font-family: 'Noto Serif TC', serif;
         }
-      });
-    }
-    if (foundItem) {
-      setRecommendedItem({ ...foundItem, categoryType: foundCategory });
-    }
-  };
-
-  const resetMoodQuiz = () => {
-    setSelectedMood(null);
-    setRecommendedItem(null);
-  };
-
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    if (name === 'date') {
-      setDateError(''); 
-      const day = new Date(value).getDay();
-      if (reservationType === 'table') {
-        if (day === 1 || day === 2) { 
-          setDateError('週一、週二為店休日，請選擇其他日期。');
-          setFormData(prev => ({ ...prev, date: '', time: '' })); 
-          return;
-        }
-      }
-      setFormData(prev => ({ ...prev, [name]: value, time: '', endTime: '' })); 
-    } else {
-      setFormData(prev => ({ ...prev, [name]: value }));
-    }
-  };
-
-  const handleEquipmentChange = (item) => {
-    setFormData(prev => {
-      const currentEquipment = prev.equipment || [];
-      if (currentEquipment.includes(item)) {
-        return { ...prev, equipment: currentEquipment.filter(i => i !== item) };
-      } else {
-        return { ...prev, equipment: [...currentEquipment, item] };
-      }
-    });
-  };
-
-  const handleBentoInputChange = (e) => {
-    const { name, value } = e.target;
-    if (name === 'date') {
-      setBentoDateError('');
-      const day = new Date(value).getDay();
-      if (day === 1 || day === 2) {
-        setBentoDateError('抱歉，週一及週二公休，便當不提供自取。');
-        setBentoFormData(prev => ({ ...prev, date: '', time: '' }));
-        return;
-      }
-      setBentoFormData(prev => ({ ...prev, [name]: value, time: '' }));
-    } else {
-      setBentoFormData(prev => ({ ...prev, [name]: value }));
-    }
-  };
-
-  const updateCart = (item, delta) => {
-    setCart(prev => {
-      const currentQty = prev[item.id] || 0;
-      const newQty = Math.max(0, currentQty + delta);
-      if (newQty === 0) {
-        const { [item.id]: _, ...rest } = prev;
-        return rest;
-      }
-      return { ...prev, [item.id]: newQty };
-    });
-  };
-
-  const getCartTotal = () => {
-    let total = 0;
-    Object.entries(cart).forEach(([id, qty]) => {
-      let item;
-      Object.values(MenuItems).forEach(category => {
-        const found = category.find(i => i.id === id);
-        if (found) item = found;
-      });
-      if (item) total += item.price * qty;
-    });
-    return total;
-  };
-
-  const updateMenuCart = (item, delta) => {
-    setMenuCart(prev => {
-      const currentQty = prev[item.id] || 0;
-      const newQty = Math.max(0, currentQty + delta);
-      if (newQty === 0) {
-        const { [item.id]: _, ...rest } = prev;
-        return rest;
-      }
-      return { ...prev, [item.id]: newQty };
-    });
-  };
-
-  const getMenuCartTotal = () => {
-    let total = 0;
-    Object.entries(menuCart).forEach(([id, qty]) => {
-      let item;
-      Object.values(MenuItems).forEach(category => {
-        const found = category.find(i => i.id === id);
-        if (found) item = found;
-      });
-      if (item) total += item.price * qty;
-    });
-    return total;
-  };
-
-  const handleMenuCheckout = () => {
-    if (Object.keys(menuCart).length === 0) {
-      showToast('購物車是空的喔！', 'error');
-      return;
-    }
-    showToast('訂單已送出！請到櫃檯結帳', 'success');
-    setMenuCart({});
-    setTimeout(() => {
-        window.open(DUDOO_URL, '_blank');
-    }, 1500);
-  };
-
-  const updateBentoCart = (item, delta) => {
-    setBentoCart(prev => {
-      const currentQty = prev[item.id] || 0;
-      const newQty = Math.max(0, currentQty + delta);
-      if (newQty === 0) {
-        const { [item.id]: _, ...rest } = prev;
-        return rest;
-      }
-      return { ...prev, [item.id]: newQty };
-    });
-  };
-
-  const getBentoCartTotal = () => {
-    let total = 0;
-    Object.entries(bentoCart).forEach(([id, qty]) => {
-      const item = BentoData.find(b => b.id === id);
-      if (item) total += item.price * qty;
-    });
-    return total;
-  };
-
-  const getBentoSummaryText = () => {
-    if (Object.keys(bentoCart).length === 0) return '';
-    return Object.entries(bentoCart)
-      .map(([id, qty]) => {
-        const item = BentoData.find(b => b.id === id);
-        return item ? `${item.name} x${qty}` : '';
-      })
-      .filter(Boolean)
-      .join('\n');
-  };
-
-  const formatOrderMessage = () => {
-    let message = `【溫柔時光Life&Coffee 預約單】\n`;
-    message += `------------------\n`;
-    if (formData.eventName) message += `活動名稱：${formData.eventName}\n`;
-    message += `姓名：${formData.name}\n`;
-    message += `電話：${formData.phone}\n`;
-    message += `日期：${formData.date}\n`;
-    if (reservationType === 'space') {
-      message += `包場時間：${formData.time} ~ ${formData.endTime}\n`;
-    } else {
-      message += `預約時間：${formData.time}\n`;
-    }
-    message += `人數：${formData.people}人\n`;
-    message += `類型：${reservationType === 'space' ? '空間包場' : '一般訂位'}\n`;
-      
-    if (reservationType === 'space' && formData.equipment && formData.equipment.length > 0) {
-      const eqList = formData.equipment.map(item => {
-        if (item === '其他' && formData.otherEquipment) return `其他(${formData.otherEquipment})`;
-        return item;
-      });
-      message += `設備需求：${eqList.join(', ')}\n`;
-    }
-
-    if (Object.keys(cart).length > 0) {
-      message += `------------------\n`;
-      message += `【預點餐點】\n`;
-      Object.entries(cart).forEach(([id, qty]) => {
-        let item;
-        Object.values(MenuItems).forEach(category => {
-          const found = category.find(i => i.id === id);
-          if (found) item = found;
-        });
-        if (item) message += `${item.name} x ${qty}\n`;
-      });
-      message += `預計金額：NT.${getCartTotal()}\n`;
-    }
-
-    if (formData.notes) {
-      message += `------------------\n`;
-      message += `備註：${formData.notes}`;
-    }
-    return message;
-  };
-
-  const handleBentoSubmit = (e) => {
-    e.preventDefault();
-    const submitter = e.nativeEvent.submitter.name;
-
-    if (Object.keys(bentoCart).length === 0) {
-      showToast('請至少選擇一份便當', 'error');
-      return;
-    }
-    if (!bentoFormData.time) {
-      showToast('請選擇取餐時間', 'error');
-      return;
-    }
-
-    let message = `【溫柔時光Life&Coffee 便當預訂】\n`;
-    message += `------------------\n`;
-    message += `訂購人：${bentoFormData.name}\n`;
-    message += `取餐日期：${bentoFormData.date}\n`;
-    message += `取餐時間：${bentoFormData.time}\n`;
-    message += `聯絡電話：${bentoFormData.phone}\n`;
-    message += `------------------\n`;
-    message += `【訂購明細】\n`;
-    message += getBentoSummaryText();
-    message += `\n------------------\n`;
-    message += `總金額：NT.${getBentoCartTotal()}\n`;
-    message += `(便當只限外帶自取)`;
-
-    if (submitter === 'email') {
-      sendViaEmail(message, '溫柔時光便當預訂');
-    } else {
-      sendViaLine(message);
-    }
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const submitter = e.nativeEvent.submitter.name;
-
-    if (reservationType === 'table' && !formData.time) {
-      showToast('請選擇預約時間', 'error');
-      return;
-    }
-    if (reservationType === 'space') {
-      if (!formData.time || !formData.endTime) {
-        showToast('請選擇包場開始與結束時間', 'error');
-        return;
-      }
-      if (formData.endTime <= formData.time) {
-        showToast('結束時間必須晚於開始時間', 'error');
-        return;
-      }
-      if (formData.equipment.includes('其他') && !formData.otherEquipment.trim()) {
-        showToast('請填寫「其他」設備的具體需求', 'error');
-        return;
-      }
-    }
-    
-    const message = formatOrderMessage();
-    if (submitter === 'email') {
-      sendViaEmail(message, '溫柔時光訂位預約');
-    } else {
-      sendViaLine(message);
-    }
-  };
-
-  const NavButton = ({ tab, label, icon }) => (
-    <button
-      onClick={() => {
-        setActiveTab(tab);
-        setMobileMenuOpen(false);
-      }}
-      className={`flex items-center gap-2 px-5 py-3 rounded-full transition-all duration-300 ${
-        activeTab === tab 
-          ? 'bg-[#8c7b70] text-white shadow-md' 
-          : 'bg-transparent text-[#5d5c56] hover:bg-[#e7e5e4]'
-      }`}
-    >
-      {icon}
-      <span className="font-medium tracking-wide">{label}</span>
-    </button>
-  );
-
-  const MenuSelectionItem = ({ item }) => {
-    const qty = cart[item.id] || 0;
-    return (
-      <div className="flex items-center justify-between p-3 border-b border-[#e7e5e4] last:border-0">
-        <div className="flex-1">
-          <div className="font-medium text-[#44403c]">{item.name}</div>
-          <div className="text-sm text-[#8c7b70]">NT.{item.price}</div>
-        </div>
-        <div className="flex items-center gap-3">
-          {qty > 0 && (
-            <>
-              <button 
-                type="button"
-                onClick={() => updateCart(item, -1)}
-                className="w-8 h-8 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"
-              >
-                <Minus size={16} />
-              </button>
-              <span className="w-4 text-center font-bold text-[#44403c]">{qty}</span>
-            </>
-          )}
-          <button 
-            type="button"
-            onClick={() => updateCart(item, 1)}
-            className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-      </div>
-    );
-  };
-
-  return (
-    <div className="min-h-screen font-sans selection:bg-[#d6c0a8] selection:text-white" style={{ backgroundColor: COLORS.cream }}>
-      {/* Toast Notification */}
-      {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
-
-      {/* Mood Quiz Floating Button */}
-      <button
-        onClick={() => {
-          setShowMoodModal(true);
-          resetMoodQuiz();
-        }}
-        className="fixed bottom-24 right-4 md:bottom-10 md:right-10 z-40 bg-[#44403c] text-white rounded-full p-4 shadow-xl hover:scale-110 transition-transform duration-300 flex items-center gap-2 group border-2 border-[#d6c0a8]"
-        title="不知道吃什麼？"
-      >
-        <Sparkles size={24} className="group-hover:text-yellow-300 animate-pulse" />
-        <span className="hidden md:inline font-bold pr-2">今天吃什麼？</span>
-      </button>
-
-      {/* Mood Quiz Modal */}
-      {showMoodModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-[#fdfbf7] rounded-[2rem] w-full max-w-md p-6 shadow-2xl relative overflow-hidden border-4 border-[#e7e5e4]">
-            <button 
-              onClick={() => setShowMoodModal(false)}
-              className="absolute top-4 right-4 p-2 bg-[#f5f5f4] rounded-full hover:bg-[#e7e5e4] transition-colors"
-            >
-              <X size={20} className="text-[#5d5c56]" />
-            </button>
-
-            {!recommendedItem ? (
-              <div className="text-center py-4">
-                <div className="w-16 h-16 bg-[#d6c0a8] rounded-full flex items-center justify-center mx-auto mb-4 text-white">
-                  <Smile size={32} />
-                </div>
-                <h3 className="text-2xl font-bold text-[#44403c] mb-2">今天心情如何？</h3>
-                <p className="text-[#8c7b70] mb-6">讓我們為你推薦最適合的美味！</p>
-                <div className="grid grid-cols-2 gap-3">
-                  {MOODS.map(mood => (
-                    <button
-                      key={mood.id}
-                      onClick={() => handleMoodSelect(mood)}
-                      className={`p-4 rounded-2xl border-2 border-transparent transition-all hover:scale-105 ${mood.color} ${mood.id === 'hungry' ? 'col-span-2' : ''}`}
-                    >
-                      <div className="flex flex-col items-center gap-2">
-                        {mood.icon}
-                        <span className="font-bold">{mood.label}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-4 animate-fade-in">
-                <div className="text-sm font-bold text-[#8c7b70] mb-2 tracking-widest">GENTLE TIME</div>
-                <h3 className="text-2xl font-bold text-[#44403c] mb-1">{selectedMood?.label}的你</h3>
-                <p className="text-[#5d5c56] text-sm mb-6">{selectedMood?.desc} 適合來點...</p>
-                <div className="bg-white p-6 rounded-2xl shadow-sm border-2 border-[#e7e5e4] mb-6 relative overflow-hidden group">
-                  <div className="absolute -right-4 -top-4 w-20 h-20 bg-[#d6c0a8]/20 rounded-full blur-xl"></div>
-                  <h4 className="text-xl font-bold text-[#44403c] mb-2">{recommendedItem.name}</h4>
-                  <div className="text-2xl font-bold text-[#8c7b70] mb-2">NT.{recommendedItem.price}</div>
-                  {recommendedItem.desc && <p className="text-sm text-[#a8a29e]">{recommendedItem.desc}</p>}
-                  {recommendedItem.note && <span className="inline-block mt-2 px-2 py-1 bg-red-100 text-red-600 text-xs rounded font-bold">{recommendedItem.note}</span>}
-                </div>
-                <div className="flex gap-3">
-                  <button
-                    onClick={resetMoodQuiz}
-                    className="flex-1 py-3 rounded-xl bg-[#f5f5f4] text-[#5d5c56] font-bold hover:bg-[#e7e5e4] transition-colors"
-                  >
-                    再測一次
-                  </button>
-                  <button
-                    onClick={() => {
-                      setShowMoodModal(false);
-                      setActiveTab('menu');
-                    }}
-                    className="flex-1 py-3 rounded-xl bg-[#44403c] text-white font-bold hover:bg-[#292524] transition-colors flex items-center justify-center gap-2"
-                  >
-                    前往點餐 <ChevronRight size={16} />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Navigation */}
-      <nav className="sticky top-0 z-50 bg-[#fdfbf7]/90 backdrop-blur-md border-b border-[#e7e5e4] px-6 py-4 shadow-sm">
-        <div className="max-w-6xl mx-auto flex justify-between items-center">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('home')}>
-            <div className="w-10 h-10 bg-[#8c7b70] rounded-full flex items-center justify-center text-white">
-              <span className="font-serif font-bold text-xl">W</span>
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-[#44403c] tracking-wider">溫柔時光Life&Coffee</h1>
-              <p className="text-xs text-[#8c7b70] tracking-[0.2em]">GENTLE TIME</p>
-            </div>
-          </div>
-          <div className="hidden md:flex gap-2">
-            <NavButton tab="home" label="首頁" icon={<Home size={18} />} />
-            <NavButton tab="menu" label="美味菜單" icon={<Utensils size={18} />} />
-            <NavButton tab="bento" label="便當預訂" icon={<ShoppingBag size={18} />} />
-            <NavButton tab="reservation" label="訂位預約" icon={<Calendar size={18} />} />
-          </div>
-          <button className="md:hidden text-[#44403c] p-2" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>
-            {mobileMenuOpen ? <X /> : <MenuIcon />}
-          </button>
-        </div>
-        {mobileMenuOpen && (
-          <div className="md:hidden absolute top-full left-0 w-full bg-[#fdfbf7] border-b border-[#e7e5e4] shadow-lg py-4 px-4 flex flex-col gap-2">
-            <NavButton tab="home" label="首頁" icon={<Home size={18} />} />
-            <NavButton tab="menu" label="美味菜單" icon={<Utensils size={18} />} />
-            <NavButton tab="bento" label="便當預訂" icon={<ShoppingBag size={18} />} />
-            <NavButton tab="reservation" label="訂位預約" icon={<Calendar size={18} />} />
-          </div>
-        )}
-      </nav>
-
-      <main className="max-w-6xl mx-auto px-4 py-8 md:py-12">
-        {/* HOME VIEW */}
-        {activeTab === 'home' && (
-          <div className="space-y-12 animate-fade-in">
-            <div className="bg-[#f5f5f4] rounded-[2rem] p-8 md:p-16 text-center relative overflow-hidden shadow-sm">
-              <div className="relative z-10 max-w-2xl mx-auto">
-                <span className="inline-block px-4 py-1.5 rounded-full bg-[#d6c0a8] text-white text-sm tracking-widest mb-6">EST. 2025</span>
-                <h2 className="text-4xl md:text-5xl font-serif font-bold text-[#44403c] mb-6 leading-tight">
-                  在城市角落<br/>遇見一段溫柔時光
-                </h2>
-                <p className="text-[#5d5c56] text-lg mb-8 leading-relaxed">
-                  一杯手沖的溫度，一份手作的堅持。<br/>
-                  無論是悠閒的早午餐，還是繁忙午間的精緻便當，<br/>
-                  溫柔時光，等候您的光臨。
-                </p>
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <button onClick={() => setActiveTab('menu')} className="px-8 py-3 bg-[#44403c] text-white rounded-full hover:bg-[#292524] transition-colors shadow-lg">瀏覽菜單</button>
-                  <button onClick={() => setActiveTab('bento')} className="px-8 py-3 bg-[#8c7b70] text-white rounded-full hover:bg-[#786a60] transition-colors shadow-lg">預訂便當</button>
-                  <button onClick={() => setActiveTab('reservation')} className="px-8 py-3 bg-white text-[#44403c] border border-[#e7e5e4] rounded-full hover:bg-[#fafaf9] transition-colors shadow-sm">立即訂位</button>
-                </div>
-              </div>
-              <div className="absolute top-0 right-0 w-64 h-64 bg-[#e7e5e4] rounded-full mix-blend-multiply filter blur-3xl opacity-30 -translate-y-1/2 translate-x-1/2"></div>
-              <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#d6c0a8] rounded-full mix-blend-multiply filter blur-3xl opacity-20 translate-y-1/2 -translate-x-1/2"></div>
-            </div>
-
-            {/* 公佈欄 Section */}
-            {displayNews.length > 0 && (
-              <div className="max-w-4xl mx-auto bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-[#e7e5e4] relative overflow-hidden animate-fade-in">
-                <div className="flex items-center gap-3 mb-6 border-b border-[#f5f5f4] pb-4">
-                  <div className="w-10 h-10 bg-[#fef3c7] rounded-full flex items-center justify-center text-yellow-600">
-                    <Megaphone size={20} />
-                  </div>
-                  <h3 className="text-xl font-bold text-[#44403c]">最新公告</h3>
-                </div>
-                <div className="space-y-4">
-                  {displayNews.map((news) => (
-                    <div key={news.id} className="group flex flex-col md:flex-row md:items-start gap-3 p-4 rounded-xl hover:bg-[#fafaf9] transition-colors border-l-4 border-transparent hover:border-[#d6c0a8]">
-                      <div className="flex items-center gap-3 shrink-0 md:w-32">
-                        {news.isPinned && <Pin size={16} className="text-[#8c7b70] fill-[#8c7b70] rotate-45" />}
-                        <span className={`text-sm font-medium ${news.isPinned ? 'text-[#8c7b70]' : 'text-[#a8a29e]'}`}>
-                          {news.startDate ? news.startDate.replace(/-/g, '/') : ''}
-                        </span>
-                      </div>
-                      <p className="text-[#5d5c56] leading-relaxed flex-1 font-medium group-hover:text-[#44403c]">
-                        {news.content}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="grid md:grid-cols-3 gap-6">
-              <div className="bg-white p-8 rounded-3xl shadow-sm border border-[#f5f5f4] hover:shadow-md transition-shadow">
-                <Clock className="w-10 h-10 text-[#d6c0a8] mb-4" />
-                <h3 className="text-xl font-bold text-[#44403c] mb-2">營業時間</h3>
-                <ul className="text-[#5d5c56] space-y-1">
-                  <li className="flex justify-between"><span>週三至週五</span> <span>07:00 - 15:00</span></li>
-                  <li className="flex justify-between"><span>週六至週日</span> <span>07:00 - 17:00</span></li>
-                  <li className="flex justify-between text-[#d6c0a8]"><span>週一、週二</span> <span>公休</span></li>
-                </ul>
-              </div>
-              <div className="bg-white p-8 rounded-3xl shadow-sm border border-[#f5f5f4] hover:shadow-md transition-shadow">
-                <MapPin className="w-10 h-10 text-[#d6c0a8] mb-4" />
-                <h3 className="text-xl font-bold text-[#44403c] mb-2">地理位置</h3>
-                <p className="text-[#5d5c56] mb-4">台中市中區臺灣大道一段1號</p>
-                <a href="https://www.google.com/maps/search/?api=1&query=台中市中區臺灣大道一段1號" target="_blank" rel="noreferrer" className="inline-flex items-center text-[#8c7b70] hover:text-[#44403c] font-medium">開啟導航 <ChevronRight size={16} /></a>
-              </div>
-              <div className="bg-white p-8 rounded-3xl shadow-sm border border-[#f5f5f4] hover:shadow-md transition-shadow">
-                <Phone className="w-10 h-10 text-[#d6c0a8] mb-4" />
-                <h3 className="text-xl font-bold text-[#44403c] mb-2">聯絡我們</h3>
-                <p className="text-[#5d5c56] mb-4">歡迎來電預約或諮詢包場服務。</p>
-                <a href="tel:0910123688" className="text-xl font-bold text-[#8c7b70] hover:text-[#44403c] tracking-wider">0910-123688</a>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* MENU VIEW */}
-        {activeTab === 'menu' && (
-          <div className="animate-fade-in pb-32">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-serif font-bold text-[#44403c] mb-4">店內美饌</h2>
-              <p className="text-[#8c7b70]">精心挑選食材，為您呈現最純粹的美味</p>
-            </div>
-
-            <div className="flex flex-wrap justify-center gap-3 mb-10 sticky top-24 z-30 py-4 bg-[#fdfbf7]/95 backdrop-blur">
-              {MenuCategories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => {
-                    const element = document.getElementById(cat.id);
-                    if (element) {
-                      const offset = 100; 
-                      const elementPosition = element.getBoundingClientRect().top;
-                      const offsetPosition = elementPosition + window.pageYOffset - offset;
-                      window.scrollTo({ top: offsetPosition, behavior: "smooth" });
-                    }
-                  }}
-                  className="px-6 py-2 bg-white border border-[#e7e5e4] rounded-full text-[#5d5c56] hover:bg-[#d6c0a8] hover:text-white transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
-                >
-                  {cat.icon}
-                  {cat.name}
-                </button>
-              ))}
-            </div>
-
-            <div className="space-y-16 max-w-4xl mx-auto">
-              {/* FOOD */}
-              <section id="food" className="scroll-mt-36">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="h-px bg-[#d6c0a8] flex-1"></div>
-                  <h3 className="text-2xl font-bold text-[#44403c] flex items-center gap-2"><Utensils className="text-[#d6c0a8]" /> 主餐類</h3>
-                  <div className="h-px bg-[#d6c0a8] flex-1"></div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-6">
-                  {MenuItems.food.map((item) => {
-                    const qty = menuCart[item.id] || 0;
-                    return (
-                      <div id={item.id} key={item.id} className={`bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition-all relative overflow-hidden ${qty > 0 ? 'border-[#8c7b70] ring-1 ring-[#8c7b70]' : 'border-[#f5f5f4]'}`}>
-                        {item.recommend && <div className="absolute top-0 right-0 bg-[#d6c0a8] text-white text-xs px-3 py-1 rounded-bl-lg">店長推薦</div>}
-                        <div className="flex justify-between items-start mb-2">
-                          <h4 className="text-lg font-bold text-[#44403c]">{item.name}</h4>
-                          <span className="text-lg font-bold text-[#8c7b70]">NT.{item.price}</span>
-                        </div>
-                        <p className="text-sm text-[#5d5c56] leading-relaxed mb-4">{item.desc}</p>
-                        {item.tag && <span className="inline-block mb-3 text-xs bg-[#e7e5e4] text-[#5d5c56] px-2 py-1 rounded">{item.tag}</span>}
-                        
-                        {/* Ordering Controls */}
-                        <div className="flex items-center justify-end gap-3 mt-auto">
-                          {qty > 0 && (
-                            <>
-                              <button onClick={() => updateMenuCart(item, -1)} className="w-8 h-8 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={16} /></button>
-                              <span className="w-6 text-center font-bold text-[#44403c] text-lg">{qty}</span>
-                            </>
-                          )}
-                          <button onClick={() => updateMenuCart(item, 1)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={16} /></button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* RICE */}
-              <section id="rice" className="scroll-mt-36">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="h-px bg-[#d6c0a8] flex-1"></div>
-                  <h3 className="text-2xl font-bold text-[#44403c] flex items-center gap-2"><Utensils className="text-[#d6c0a8]" /> 飯類料理</h3>
-                  <div className="h-px bg-[#d6c0a8] flex-1"></div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-6">
-                  {MenuItems.rice.map((item) => {
-                    const qty = menuCart[item.id] || 0;
-                    return (
-                      <div id={item.id} key={item.id} className={`bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition-all ${qty > 0 ? 'border-[#8c7b70] ring-1 ring-[#8c7b70]' : 'border-[#f5f5f4]'}`}>
-                        <div className="flex justify-between items-start mb-2">
-                          <div>
-                            <h4 className="text-lg font-bold text-[#44403c]">{item.name}</h4>
-                            {item.tag && <span className="text-xs text-[#16a34a] flex items-center gap-1 mt-1"><Leaf size={12}/> {item.tag}</span>}
-                            {item.note && <span className="text-xs text-[#dc2626] mt-1 block">{item.note}</span>}
-                          </div>
-                          <span className="text-lg font-bold text-[#8c7b70]">NT.{item.price}</span>
-                        </div>
-                        <div className="flex items-center justify-end gap-3 mt-4">
-                          {qty > 0 && (
-                            <>
-                              <button onClick={() => updateMenuCart(item, -1)} className="w-8 h-8 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={16} /></button>
-                              <span className="w-6 text-center font-bold text-[#44403c] text-lg">{qty}</span>
-                            </>
-                          )}
-                          <button onClick={() => updateMenuCart(item, 1)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={16} /></button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* PIZZA & DESSERT */}
-              <section id="pizza" className="scroll-mt-36">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="h-px bg-[#d6c0a8] flex-1"></div>
-                  <h3 className="text-2xl font-bold text-[#44403c] flex items-center gap-2"><Utensils className="text-[#d6c0a8]" /> Pizza & 甜點</h3>
-                  <div className="h-px bg-[#d6c0a8] flex-1"></div>
-                </div>
-                <div className="grid md:grid-cols-1 gap-6">
-                  {MenuItems.pizza.map((item) => {
-                    const qty = menuCart[item.id] || 0;
-                    return (
-                      <div id={item.id} key={item.id} className={`bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition-all ${qty > 0 ? 'border-[#8c7b70] ring-1 ring-[#8c7b70]' : 'border-[#f5f5f4]'}`}>
-                        <div className="flex justify-between items-center mb-2">
-                          <h4 className="text-lg font-bold text-[#44403c]">{item.name}</h4>
-                          <span className="text-md font-medium text-[#8c7b70] bg-[#f5f5f4] px-3 py-1 rounded-full">{item.price}</span>
-                        </div>
-                        <p className="text-sm text-[#5d5c56] mb-2">{item.desc}</p>
-                        {item.note && <p className="text-xs text-[#d6c0a8] mb-2">{item.note}</p>}
-                        <div className="flex items-center justify-end gap-3">
-                          {qty > 0 && (
-                            <>
-                              <button onClick={() => updateMenuCart(item, -1)} className="w-8 h-8 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={16} /></button>
-                              <span className="w-6 text-center font-bold text-[#44403c] text-lg">{qty}</span>
-                            </>
-                          )}
-                          <button onClick={() => updateMenuCart(item, 1)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={16} /></button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-
-              {/* DRINK */}
-              <section id="drink" className="scroll-mt-36">
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="h-px bg-[#d6c0a8] flex-1"></div>
-                  <h3 className="text-2xl font-bold text-[#44403c] flex items-center gap-2"><Coffee className="text-[#d6c0a8]" /> 飲品系列</h3>
-                  <div className="h-px bg-[#d6c0a8] flex-1"></div>
-                </div>
-                <div className="bg-[#f5f5f4] p-4 rounded-xl mb-6 text-sm text-[#5d5c56] flex items-start gap-3">
-                  <Info className="shrink-0 text-[#d6c0a8]" size={18} />
-                  <div>
-                    <p className="font-bold mb-1">甜度選擇：正常／微糖／多蜂蜜（＋20 元）</p>
-                    <p>特調系列甜度固定：正常／微糖</p>
-                  </div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-4">
-                  {MenuItems.drink.map((item) => {
-                    const qty = menuCart[item.id] || 0;
-                    return (
-                      <div id={item.id} key={item.id} className={`bg-white p-4 rounded-xl border hover:bg-[#fafaf9] transition-colors flex justify-between items-center ${qty > 0 ? 'border-[#8c7b70] ring-1 ring-[#8c7b70]' : 'border-[#f5f5f4]'}`}>
-                        <div>
-                          <h4 className="font-medium text-[#44403c]">{item.name}</h4>
-                          <span className="text-xs text-[#a8a29e]">{item.note}</span>
-                          <div className="font-bold text-[#8c7b70] mt-1">{typeof item.price === 'number' ? `NT.${item.price}` : item.price}</div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          {qty > 0 && (
-                            <>
-                              <button onClick={() => updateMenuCart(item, -1)} className="w-7 h-7 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={14} /></button>
-                              <span className="w-4 text-center font-bold text-[#44403c]">{qty}</span>
-                            </>
-                          )}
-                          <button onClick={() => updateMenuCart(item, 1)} className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={14} /></button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </section>
-            </div>
-
-            {/* CHECKOUT FLOATING BAR */}
-            {Object.keys(menuCart).length > 0 && (
-              <div className="fixed bottom-0 left-0 w-full bg-white border-t border-[#e7e5e4] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] p-4 z-50 animate-fade-in">
-                <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-                  <div className="flex-1 w-full md:w-auto">
-                    <div className="text-xs text-[#8c7b70] font-bold mb-1">支付方式</div>
-                    <div className="flex items-center gap-4">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input type="radio" name="payment" value="counter" checked={paymentMethod === 'counter'} onChange={() => setPaymentMethod('counter')} className="accent-[#8c7b70]" />
-                        <span className="text-[#44403c] text-sm font-bold flex items-center gap-1"><Store size={16}/> 到櫃檯結帳</span>
-                      </label>
-                      {/* 可以擴充其他支付方式 */}
-                    </div>
-                  </div>
-                    
-                  <div className="flex items-center gap-4 w-full md:w-auto">
-                    <div className="text-right">
-                      <div className="text-xs text-[#5d5c56]">總金額</div>
-                      <div className="text-xl font-bold text-[#44403c]">NT.{getMenuCartTotal()}</div>
-                    </div>
-                    <button 
-                      onClick={handleMenuCheckout}
-                      className="flex-1 md:flex-none px-8 py-3 bg-[#44403c] text-white rounded-xl font-bold hover:bg-[#292524] transition-colors flex items-center justify-center gap-2"
-                    >
-                      <CreditCard size={18} />
-                      送出訂單
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* BENTO VIEW */}
-        {activeTab === 'bento' && (
-          <div className="animate-fade-in">
-            <div className="text-center mb-10">
-              <h2 className="text-3xl font-serif font-bold text-[#44403c] mb-4">便當預訂</h2>
-              <p className="text-[#8c7b70] max-w-lg mx-auto">上班族的質感午餐選擇。提醒您：便當只限外帶自取。</p>
-            </div>
-            <div className="grid md:grid-cols-2 gap-8 items-start">
-               <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-[#f5f5f4]">
-                 <h3 className="text-xl font-bold text-[#44403c] mb-6 flex items-center gap-2"><ShoppingBag className="text-[#d6c0a8]" /> 今日口味</h3>
-                 <div className="space-y-4">
-                   {BentoData.map((bento) => {
-                     const qty = bentoCart[bento.id] || 0;
-                     return (
-                       <div id={bento.id} key={bento.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-[#fafaf9] transition-colors border-b border-dashed border-[#e7e5e4] last:border-0">
-                          <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <div className={`w-2 h-2 rounded-full ${bento.price > 200 ? 'bg-red-400' : 'bg-[#d6c0a8]'}`}></div>
-                              <span className="text-[#5d5c56] font-medium">{bento.name}</span>
-                              {bento.note && <span className="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">{bento.note}</span>}
-                            </div>
-                            <span className="font-bold text-[#8c7b70] text-sm ml-4">NT.{bento.price}</span>
-                          </div>
-                          <div className="flex items-center gap-3">
-                             {qty > 0 && (
-                               <>
-                                 <button onClick={() => updateBentoCart(bento, -1)} className="w-7 h-7 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4] transition-colors"><Minus size={14} /></button>
-                                 <span className="w-4 text-center font-bold text-[#44403c] text-sm">{qty}</span>
-                               </>
-                             )}
-                             <button onClick={() => updateBentoCart(bento, 1)} className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={14} /></button>
-                          </div>
-                       </div>
-                     );
-                   })}
-                 </div>
-                 <div className="mt-8 p-4 bg-[#f5f5f4] rounded-xl text-center">
-                    <p className="text-[#8c7b70] font-medium text-sm leading-relaxed">限定店內自取<br/>不便自取可以上 Uber Eats 點餐，搜尋 溫柔時光Life&Coffee</p>
-                 </div>
-               </div>
-               <div className="bg-white rounded-[2rem] p-8 shadow-md border border-[#e7e5e4] sticky top-24">
-                 <h3 className="text-xl font-bold text-[#44403c] mb-6">預訂資料</h3>
-                 <form className="space-y-4" onSubmit={handleBentoSubmit}>
-                   <div className="grid grid-cols-2 gap-4">
-                     <div>
-                       <label className="block text-sm font-medium text-[#5d5c56] mb-1">取餐日期</label>
-                       <input name="date" type="date" value={bentoFormData.date} onChange={handleBentoInputChange} className={`w-full px-4 py-2 rounded-lg border bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] ${bentoDateError ? 'border-red-500' : 'border-[#e7e5e4]'}`} required />
-                       {bentoDateError && <p className="text-xs text-red-500 mt-2 pl-1 flex items-center gap-1 font-bold animate-pulse"><AlertCircle size={14}/> {bentoDateError}</p>}
-                     </div>
-                     <div>
-                       <label className="block text-sm font-medium text-[#5d5c56] mb-1">取餐時間</label>
-                       <select name="time" value={bentoFormData.time} onChange={handleBentoInputChange} disabled={!bentoFormData.date || !!bentoDateError} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] disabled:bg-[#f5f5f4] disabled:text-gray-400 appearance-none" required>
-                          <option value="">請選擇時段</option>
-                          {generateBentoTimeSlots(bentoFormData.date).map(slot => (<option key={slot} value={slot}>{slot}</option>))}
-                        </select>
-                        {!bentoFormData.date ? <p className="text-xs text-[#a8a29e] mt-2 pl-1">請先選擇日期</p> : (!bentoDateError && <p className="text-xs text-[#a8a29e] mt-2 pl-1 font-bold">{new Date(bentoFormData.date).getDay() === 0 || new Date(bentoFormData.date).getDay() === 6 ? '週六、週日 10:00-16:30' : '平日 10:00-14:30'}</p>)}
-                     </div>
-                   </div>
-                   <div>
-                     <label className="block text-sm font-medium text-[#5d5c56] mb-1">口味與數量</label>
-                     <div className="w-full px-4 py-3 rounded-lg border border-[#e7e5e4] bg-[#f5f5f4] min-h-[6rem] text-sm text-[#44403c] whitespace-pre-wrap">
-                       {Object.keys(bentoCart).length > 0 ? getBentoSummaryText() : <span className="text-gray-400">請由左側菜單點選增加數量...</span>}
-                     </div>
-                   </div>
-                   <div>
-                     <label className="block text-sm font-medium text-[#5d5c56] mb-1">總金額</label>
-                     <div className="w-full px-4 py-3 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] text-lg font-bold text-[#8c7b70] flex items-center gap-1">NT. <span>{getBentoCartTotal()}</span></div>
-                   </div>
-                   <div className="grid grid-cols-2 gap-4">
-                     <div>
-                       <label className="block text-sm font-medium text-[#5d5c56] mb-1">訂購人姓名</label>
-                       <input name="name" type="text" value={bentoFormData.name} onChange={handleBentoInputChange} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" placeholder="請輸入姓名" required />
-                     </div>
-                     <div>
-                       <label className="block text-sm font-medium text-[#5d5c56] mb-1">聯絡電話</label>
-                       <input name="phone" type="tel" value={bentoFormData.phone} onChange={handleBentoInputChange} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" placeholder="09xx-xxx-xxx" required />
-                     </div>
-                   </div>
-
-                   <div className="flex gap-2 mt-4">
-                      {submitStatus === 'copied' ? (
-                         <button type="button" onClick={() => window.open(LINE_URL, '_blank')} className="flex-1 py-3 bg-[#06c755] text-white rounded-xl hover:bg-[#05b34c] transition-colors shadow-lg flex items-center justify-center gap-2 animate-pulse"><ExternalLink size={18} /> 開啟 LINE</button>
-                      ) : (
-                         <button type="submit" name="line" className="flex-1 py-3 bg-[#06c755] text-white rounded-xl hover:bg-[#05b34c] transition-colors shadow-lg flex items-center justify-center gap-2"><ClipboardList size={18} /> LINE 預訂</button>
-                      )}
-                      
-                      <button type="submit" name="email" className="flex-1 py-3 bg-white border-2 border-[#8c7b70] text-[#8c7b70] rounded-xl hover:bg-[#8c7b70] hover:text-white transition-colors shadow-sm flex items-center justify-center gap-2"><Mail size={18} /> Email 預訂</button>
-                   </div>
-                   <p className="text-xs text-center text-[#a8a29e] mt-1">預訂後請等候店家確認回覆</p>
-                 </form>
-               </div>
-            </div>
-          </div>
-        )}
-
-        {/* RESERVATION VIEW */}
-        {activeTab === 'reservation' && (
-          <div className="animate-fade-in max-w-3xl mx-auto">
-            <div className="text-center mb-10">
-              <h2 className="text-3xl font-serif font-bold text-[#44403c] mb-4">預約席位</h2>
-              <p className="text-[#8c7b70]">為確保服務品質，請提前預約。<br/>確認預約後將自動導向 LINE 傳送訂位資訊。</p>
-            </div>
-            <div className="bg-white rounded-[2.5rem] p-8 md:p-12 shadow-xl border border-[#e7e5e4]">
-              <div className="flex bg-[#f5f5f4] p-1 rounded-full mb-8">
-                <button onClick={() => {setReservationType('table'); setFormData(prev => ({ ...prev, date: '', time: '' })); setDateError('');}} className={`flex-1 py-3 rounded-full text-sm font-bold transition-all ${reservationType === 'table' ? 'bg-white text-[#44403c] shadow-md' : 'text-[#a8a29e]'}`}>一般訂位</button>
-                <button onClick={() => {setReservationType('space'); setFormData(prev => ({ ...prev, date: '', time: '' })); setDateError('');}} className={`flex-1 py-3 rounded-full text-sm font-bold transition-all ${reservationType === 'space' ? 'bg-white text-[#44403c] shadow-md' : 'text-[#a8a29e]'}`}>空間包場</button>
-              </div>
-              {reservationType === 'space' && (
-                <div className="bg-[#f5f5f4] p-6 rounded-2xl mb-8 border border-[#d6c0a8] text-[#5d5c56] space-y-4 text-sm">
-                  <h3 className="text-lg font-bold text-[#44403c] flex items-center gap-2 mb-2"><Info size={20} className="text-[#8c7b70]" /> 溫柔時光包場資訊</h3>
-                  <div className="space-y-3">
-                    <div><h4 className="font-bold text-[#44403c] mb-1">收費標準</h4><ul className="list-disc pl-5 space-y-1"><li><span className="font-medium text-[#8c7b70]">週三至週五</span>：4 小時 $5,000（可折抵 $3,000 餐點）</li><li><span className="font-medium text-[#8c7b70]">週六、週日</span>：4 小時 $6,000（可折抵 $4,000 餐點）</li></ul></div>
-                    <div><h4 className="font-bold text-[#44403c] mb-1">人數限制</h4><p>限 20 人，第 21 人起每人酌收 $200。</p></div>
-                    <div><h4 className="font-bold text-[#44403c] mb-1">超時費用</h4><p>逾時 10 分鐘以 1 小時計費。</p></div>
-                    <div className="pt-2 border-t border-[#d6c0a8]/30 mt-2"><h4 className="font-bold text-[#44403c] mb-2">💡 溫馨提醒</h4><ul className="space-y-1 list-none"><li className="flex items-start gap-2"><span className="text-[#8c7b70]">📅</span> <span>需提前 7 天預訂，2 日內支付 30% 訂金保障場地。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🍽</span> <span>提供包場專屬菜單，請於活動 3 天前確認餐點品項。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🪑</span> <span>活動前 30 分鐘可進場佈置與擺放桌椅。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🚫</span> <span>禁帶外食，歡迎選擇店內精選餐點。</span></li></ul></div>
-                  </div>
-                </div>
-              )}
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div className="mb-6"><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1 flex items-center gap-2"><PartyPopper size={16} /> 活動名稱 (選填)</label><input type="text" name="eventName" value={formData.eventName} onChange={handleInputChange} placeholder={reservationType === 'space' ? "例如：慶生會、公司會議" : "例如：家庭聚餐"} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]"/></div>
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">預約日期</label><input type="date" name="date" value={formData.date} onChange={handleInputChange} className={`w-full px-5 py-3 rounded-xl border bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] ${dateError ? 'border-red-500' : 'border-[#e7e5e4]'}`} required />{dateError && <p className="text-xs text-red-500 mt-2 pl-1 flex items-center gap-1 font-bold animate-pulse"><AlertCircle size={14}/> {dateError}</p>}{formData.date && !dateError && <p className="text-xs text-[#8c7b70] mt-1 pl-1 flex items-center gap-1"><CheckCircle size={12}/> {reservationType === 'space' ? '包場日期' : '營業日'}</p>}</div>
-                  <div>
-                    {reservationType === 'table' ? (
-                      <>
-                        <label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">預約時間</label>
-                        <select name="time" value={formData.time} onChange={handleInputChange} disabled={!formData.date || !!dateError} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] disabled:bg-[#f5f5f4] disabled:text-gray-400 appearance-none" required>
-                           <option value="">請選擇時段</option>
-                           {generateTimeSlots(formData.date).map(slot => (<option key={slot} value={slot}>{slot}</option>))}
-                         </select>
-                         {!formData.date ? <p className="text-xs text-[#a8a29e] mt-2 pl-1">請先選擇日期</p> : (!dateError && <p className="text-xs text-[#a8a29e] mt-2 pl-1 font-bold">{new Date(formData.date).getDay() === 0 || new Date(formData.date).getDay() === 6 ? '週六至週日 07:00-17:00' : '週三至週五 07:00-15:00'}</p>)}
-                      </>
-                    ) : (
-                      <>
-                        <label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">包場時段 (起 ~ 迄)</label>
-                        <div className="flex gap-2 items-center">
-                          <div className="flex-1"><select name="time" value={formData.time} onChange={handleInputChange} disabled={!formData.date} className="w-full px-3 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] text-sm appearance-none" required><option value="">開始</option>{generateSpaceStartTimes().map(t => (<option key={t} value={t}>{t}</option>))}</select></div>
-                          <span className="text-[#8c7b70]">~</span>
-                          <div className="flex-1"><select name="endTime" value={formData.endTime} onChange={handleInputChange} disabled={!formData.date} className="w-full px-3 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] text-sm appearance-none" required><option value="">結束</option>{generateSpaceEndTimes().map(t => (<option key={t} value={t}>{t}</option>))}</select></div>
-                        </div>
-                        <p className="text-xs text-[#a8a29e] mt-2 pl-1">起 07:00-19:00 / 迄 09:00-21:00</p>
-                      </>
-                    )}
-                  </div>
-                </div>
-                <div className="grid md:grid-cols-2 gap-6">
-                  <div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">姓名</label><input type="text" name="name" value={formData.name} onChange={handleInputChange} placeholder="請輸入您的姓名" className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" required /></div>
-                  <div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">聯絡電話</label><input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} placeholder="0910-123688" className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" required /></div>
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">人數</label>
-                  <div className="flex items-center gap-4"><input type="range" min="1" max={reservationType === 'space' ? "50" : "10"} step="1" name="people" value={formData.people} onChange={handleInputChange} className="flex-1 h-2 bg-[#e7e5e4] rounded-lg appearance-none cursor-pointer accent-[#8c7b70]"/><span className="text-xl font-bold text-[#44403c] w-12 text-center">{formData.people} 人</span></div>
-                </div>
-                {reservationType === 'space' && (
-                  <div className="bg-[#fcfaf8] p-4 rounded-xl border border-[#e7e5e4] animate-fade-in">
-                    <label className="block text-sm font-bold text-[#5d5c56] mb-3 flex items-center gap-2"><Monitor size={16} /> 設備需求 (可複選)</label>
-                    <div className="flex flex-wrap gap-4">{['麥克風', '螢幕', '其他'].map((item) => (<label key={item} className="flex items-center gap-2 cursor-pointer select-none group"><div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${formData.equipment.includes(item) ? 'bg-[#8c7b70] border-[#8c7b70]' : 'bg-white border-[#d6c0a8] group-hover:border-[#8c7b70]'}`}>{formData.equipment.includes(item) && <CheckCircle size={12} className="text-white" />}</div><input type="checkbox" className="hidden" checked={formData.equipment.includes(item)} onChange={() => handleEquipmentChange(item)} /><span className={`text-sm ${formData.equipment.includes(item) ? 'text-[#8c7b70] font-bold' : 'text-[#5d5c56]'}`}>{item}</span></label>))}</div>
-                    {formData.equipment.includes('其他') && (<div className="mt-3 animate-fade-in"><input type="text" name="otherEquipment" value={formData.otherEquipment} onChange={handleInputChange} placeholder="請填寫其他設備需求..." className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-white focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-sm text-[#44403c]"/></div>)}
-                  </div>
-                )}
-                {/* Pre-order Menu Section */}
-                <div className="border border-[#e7e5e4] rounded-xl overflow-hidden bg-[#fdfbf7]">
-                  <button type="button" onClick={() => setShowMenuInReservation(!showMenuInReservation)} className="w-full flex items-center justify-between p-4 bg-[#f5f5f4] hover:bg-[#e7e5e4] transition-colors"><span className="font-bold text-[#5d5c56] flex items-center gap-2"><Utensils size={18}/> 預先點餐 (選填)</span><span className="text-sm text-[#8c7b70] flex items-center gap-2">{Object.keys(cart).length > 0 ? `已選 ${Object.keys(cart).length} 項` : '瀏覽菜單'} <ChevronRight size={16} className={`transition-transform ${showMenuInReservation ? 'rotate-90' : ''}`} /></span></button>
-                  {showMenuInReservation && (<div className="p-4 max-h-80 overflow-y-auto"><div className="space-y-6">{MenuCategories.map((cat) => (<div key={cat.id}><h4 className="text-sm font-bold text-[#8c7b70] mb-2 flex items-center gap-1 border-b border-[#d6c0a8] pb-1">{cat.icon} {cat.name}</h4><div className="space-y-2">{MenuItems[cat.id].map(item => (<MenuSelectionItem key={item.id} item={item} />))}</div></div>))}</div></div>)}
-                  {Object.keys(cart).length > 0 && !showMenuInReservation && (<div className="p-4 bg-white border-t border-[#e7e5e4]"><h4 className="text-sm font-bold text-[#44403c] mb-2">已選餐點：</h4><div className="space-y-1 text-sm text-[#5d5c56] mb-3">{Object.entries(cart).map(([id, qty]) => {let item; Object.values(MenuItems).forEach(cat => {const found = cat.find(i => i.id === id); if (found) item = found;}); return item ? <div key={id} className="flex justify-between"><span>{item.name}</span><span>x {qty}</span></div> : null;})}</div><div className="text-right font-bold text-[#8c7b70]">預計金額：NT.{getCartTotal()}</div></div>)}
-                </div>
-                <div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">備註需求</label><textarea name="notes" value={formData.notes} onChange={handleInputChange} placeholder={reservationType === 'space' ? "請簡述活動性質或特殊需求..." : "如有兒童座椅或過敏食材請告知..."} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] h-24 resize-none"></textarea></div>
-                {reservationType === 'space' && (<div className="bg-[#fff7ed] border border-[#ffedd5] text-[#9a3412] px-4 py-3 rounded-lg text-sm flex items-start gap-2"><Info size={16} className="mt-0.5 shrink-0"/> 空間包場送出後不代表預約成功，需等候人員電話確認檔期與細節。</div>)}
-                
-                <div className="flex gap-2 mt-4">
-                   {submitStatus === 'copied' ? (
-                      <button type="button" onClick={() => window.open(LINE_URL, '_blank')} className="flex-1 py-4 bg-[#06c755] text-white rounded-xl hover:bg-[#05b34c] transition-colors shadow-lg flex items-center justify-center gap-2 animate-pulse"><ExternalLink size={20} /> 開啟 LINE</button>
-                   ) : (
-                      <button type="submit" name="line" className="flex-1 py-4 bg-[#06c755] text-white font-bold text-lg rounded-xl hover:bg-[#05b34c] transition-all shadow-lg active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"><ClipboardList size={20} /> LINE 預訂</button>
-                   )}
-                   
-                   <button type="submit" name="email" className="flex-1 py-4 bg-white border-2 border-[#8c7b70] text-[#8c7b70] font-bold text-lg rounded-xl hover:bg-[#8c7b70] hover:text-white transition-all shadow-sm active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"><Mail size={20} /> Email 預訂</button>
-                </div>
-                <p className="text-xs text-center text-[#a8a29e] mt-2">預訂後請等候店家確認回覆</p>
-              </form>
-            </div>
-          </div>
-        )}
-      </main>
-
-      <footer className="bg-[#e7e5e4] text-[#5d5c56] py-12 px-4 mt-auto">
-        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
-          <div className="text-center md:text-left">
-            <h3 className="text-xl font-bold text-[#44403c] mb-2">溫柔時光Life&Coffee</h3>
-            <p className="text-sm tracking-wide">GENTLE TIME LIFE & COFFEE</p>
-          </div>
-          <div className="text-center md:text-right space-y-2 text-sm">
-            <p>台中市中區臺灣大道一段1號</p>
-            <p>0910-123688</p>
-            <p className="opacity-70">© 2025 Gentle Time. All rights reserved.</p>
-          </div>
-        </div>
-      </footer>
-      <style>{`
+        
         @keyframes fade-in {
           from { opacity: 0; transform: translateY(10px); }
           to { opacity: 1; transform: translateY(0); }
@@ -1356,7 +39,746 @@ export default function App() {
         .animate-fade-in {
           animation: fade-in 0.5s ease-out forwards;
         }
-      `}</style>
-    </div>
-  );
-}
+    </style>
+</head>
+<body class="bg-[#fdfbf7]">
+    <div id="root"></div>
+
+    <!-- React 應用程式邏輯 -->
+    <script type="text/babel" data-type="module">
+        import React, { useState, useEffect, useMemo } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+          Coffee, MapPin, Phone, Clock, Calendar, Utensils, ShoppingBag, Info, 
+          ChevronRight, Star, Leaf, CheckCircle, Menu as MenuIcon, X, Plus, Minus, 
+          ClipboardList, AlertCircle, Trash2, Mic, Monitor, MoreHorizontal, 
+          PartyPopper, ExternalLink, Sparkles, Smile, Zap, Frown, CloudRain, 
+          BatteryCharging, CreditCard, Store, Grid, Home, Bell, Mail, Copy, 
+          Megaphone, Pin
+        } from 'lucide-react';
+
+        const COLORS = {
+          cream: '#fdfbf7',
+          beige: '#f5f5f4',
+          latte: '#d6c0a8',
+          coffee: '#8c7b70',
+          dark: '#44403c',
+          accent: '#e7e5e4'
+        };
+
+        const LINE_URL = 'https://line.me/R/ti/p/@193tvjmd';
+        const DUDOO_URL = 'https://www.dudooeat.com/'; 
+        const SHOP_EMAIL = 'rhinocoffee2025@gmail.com'; 
+
+        // Google Sheet CSV Link
+        const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSqCh1ncvRzBrbYGCF4m_TjqjQEVLw7cwSsE0HzSJO8rQ2W-yXQZrhLynAFFc49yK8Z2b2UPQg519Ky/pub?gid=0&single=true&output=csv';
+
+        const BentoData = [
+          { id: 'b1', name: '香煎雞腿排飯', price: 200 },
+          { id: 'b2', name: '三杯雞飯', price: 200 },
+          { id: 'b3', name: '醬燒栗子雞飯', price: 200 },
+          { id: 'b4', name: '紅燒茄汁排骨飯', price: 200 },
+          { id: 'b5', name: '馬鈴薯燉豬肉飯', price: 200 },
+          { id: 'b6', name: '塔香鮮菇（方便素）', price: 200 },
+          { id: 'b7', name: '植物肉咖哩雞（方便素）', price: 200 },
+          { id: 'b8', name: '宮爆沙朗牛肉飯', price: 220, note: '特別推薦' },
+        ];
+
+        const MenuCategories = [
+          { id: 'food', name: 'FOOD 主餐', icon: <Utensils size={18} /> },
+          { id: 'rice', name: '飯類料理', icon: <Utensils size={18} /> },
+          { id: 'pizza', name: 'PIZZA & 甜點', icon: <Utensils size={18} /> },
+          { id: 'drink', name: 'DRINK 飲品', icon: <Coffee size={18} /> },
+        ];
+
+        const MenuItems = {
+          food: [
+            { id: 'f1', name: '溫柔經典美式早餐', price: 300, desc: '附：貝果／丹麥／佛卡夏（三選一）' },
+            { id: 'f2', name: '厚牛雞腿美式早餐', price: 350, desc: '附：貝果／丹麥／佛卡夏（三選一），熱美式無限續杯／換飲可折 50 元' },
+            { id: 'f3', name: '經典厚牛拼盤（雙人份）', price: 480, desc: '店長嚴選推薦！附：貝果／丹麥／佛卡夏', recommend: true },
+            { id: 'f4', name: '雞腿佐泰式蘋果沙拉', price: 260, tag: '減醣餐' },
+          ],
+          rice: [
+            { id: 'r1', name: '香煎雞腿排佐飯', price: 300 },
+            { id: 'r2', name: '三杯雞佐飯', price: 300 },
+            { id: 'r3', name: '醬燒栗子雞佐飯', price: 300 },
+            { id: 'r4', name: '綠咖哩雞佐飯', price: 300, note: '小辣' },
+            { id: 'r5', name: '馬鈴薯燉豬肉佐飯', price: 300 },
+            { id: 'r6', name: '紅燒茄汁排骨佐飯', price: 300 },
+            { id: 'r7', name: '宮爆炒明牛肉佐飯', price: 320 },
+            { id: 'r8', name: '私房牛肉麵', price: 300 },
+            { id: 'r9', name: '植物肉咖哩雞佐飯', price: 300, tag: '植物肉' },
+            { id: 'r10', name: '塔香鮮菇佐飯', price: 300, tag: '植物肉' },
+          ],
+          pizza: [
+            { id: 'p1', name: 'PIZZA - 德式香腸', price: 200, type: 'pizza' },
+            { id: 'p2', name: 'PIZZA - 鮪魚西西里', price: 200, type: 'pizza' },
+            { id: 'p3', name: 'PIZZA - 辣菇爆雞', price: 200, type: 'pizza' },
+            { id: 'p4', name: 'PIZZA - 騎士們', price: 200, type: 'pizza' },
+            { id: 'p5', name: 'PIZZA - 夏威夷', price: 200, type: 'pizza' },
+            { id: 'd1', name: '脆糖肉桂捲 (單點)', price: 130 },
+            { id: 'd2', name: '檸檬糖霜蛋糕 (單點)', price: 160 },
+            { id: 'd3', name: '核果巧克力磅蛋糕 (單點)', price: 160 },
+          ],
+          drink: [
+            { id: 'k1', name: '隱藏飲品', price: 150, note: '冰' },
+            { id: 'k2', name: '水果茶', price: 150, note: '冰' },
+            { id: 'k3', name: '抹茶拿鐵', price: 140, note: '冰／熱' },
+            { id: 'k4', name: '黑玉歐蕾', price: 140, note: '冰／熱' },
+            { id: 'k5', name: '經典美式', price: 100, note: 'Single' },
+            { id: 'k6', name: '香草拿鐵', price: 140, note: 'Single' },
+            { id: 'k7', name: '手沖 - 花神', price: 180, note: '冰／熱' },
+            { id: 'k8', name: '特調 - 紫色夢幻', price: 130, note: '冰／熱' },
+          ]
+        };
+
+        const MOODS = [
+          { id: 'happy', label: '開心慶祝', icon: <PartyPopper size={24} />, color: 'bg-yellow-100 text-yellow-700', desc: '適合來點豐盛的或是甜點！' },
+          { id: 'tired', label: '疲憊想睡', icon: <BatteryCharging size={24} />, color: 'bg-blue-100 text-blue-700', desc: '你需要咖啡因或是療癒燉肉。' },
+          { id: 'stressed', label: '壓力山大', icon: <Zap size={24} />, color: 'bg-red-100 text-red-700', desc: '吃點重口味或甜食發洩一下吧！' },
+          { id: 'light', label: '想吃清淡', icon: <Leaf size={24} />, color: 'bg-green-100 text-green-700', desc: '蔬食或沙拉是你的好朋友。' },
+          { id: 'hungry', label: '超級餓', icon: <Utensils size={24} />, color: 'bg-orange-100 text-orange-700', desc: '大份量的飯麵來滿足你！' },
+        ];
+
+        const RECOMMENDATIONS = {
+          happy: ['f3', 'p5', 'd3', 'k8'], 
+          tired: ['k6', 'r5', 'k7', 'r2'], 
+          stressed: ['r7', 'd1', 'p3', 'r4'], 
+          light: ['f4', 'r10', 'r9', 'k2'], 
+          hungry: ['r1', 'r8', 'f2', 'r7'], 
+        };
+
+        const Toast = ({ message, type, onClose }) => {
+          useEffect(() => {
+            const timer = setTimeout(onClose, 3000);
+            return () => clearTimeout(timer);
+          }, [onClose]);
+
+          const bgColors = {
+            success: 'bg-[#44403c] text-white',
+            error: 'bg-red-500 text-white',
+            info: 'bg-[#8c7b70] text-white'
+          };
+
+          return (
+            <div className={`fixed top-24 left-1/2 transform -translate-x-1/2 px-6 py-3 rounded-full shadow-lg z-[100] flex items-center gap-2 animate-fade-in ${bgColors[type] || bgColors.info}`}>
+              {type === 'success' && <CheckCircle size={18} />}
+              {type === 'error' && <AlertCircle size={18} />}
+              {type === 'info' && <Info size={18} />}
+              <span className="font-bold text-sm tracking-wide">{message}</span>
+            </div>
+          );
+        };
+
+        const parseCSV = (text) => {
+          const lines = text.split('\n').filter(line => line.trim() !== '');
+          if (lines.length < 2) return []; 
+          return lines.slice(1).map((line, index) => {
+            const values = line.split(','); 
+            const item = {
+              id: index,
+              startDate: values[0]?.trim(),
+              endDate: values[1]?.trim(),
+              content: values[2]?.replace(/^"|"$/g, '').trim(), 
+              isPinned: values[3]?.trim().toLowerCase() === 'true'
+            };
+            return item;
+          });
+        };
+
+        function App() {
+          const [activeTab, setActiveTab] = useState(() => {
+            try {
+              if (typeof window !== 'undefined' && window.localStorage) {
+                return localStorage.getItem('rhino_active_tab') || 'home';
+              }
+            } catch (e) {}
+            return 'home';
+          });
+
+          const [toast, setToast] = useState({ show: false, message: '', type: 'info' });
+          const showToast = (message, type = 'info') => {
+            setToast({ show: true, message, type });
+          };
+
+          const [newsData, setNewsData] = useState([]);
+          const [loadingNews, setLoadingNews] = useState(true);
+
+          useEffect(() => {
+            try {
+              if (typeof window !== 'undefined' && window.localStorage) {
+                localStorage.setItem('rhino_active_tab', activeTab);
+              }
+            } catch (e) {}
+          }, [activeTab]);
+
+          useEffect(() => {
+            const fetchNews = async () => {
+              try {
+                const response = await fetch(GOOGLE_SHEET_CSV_URL);
+                const text = await response.text();
+                const parsedData = parseCSV(text);
+                setNewsData(parsedData);
+              } catch (error) {
+                console.error("Error fetching news:", error);
+              } finally {
+                setLoadingNews(false);
+              }
+            };
+            fetchNews();
+          }, []);
+
+          const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+          const [reservationType, setReservationType] = useState('table');
+          const [formData, setFormData] = useState({
+            eventName: '', name: '', phone: '', date: '', time: '', endTime: '', people: 2, notes: '', equipment: [], otherEquipment: ''
+          });
+          const [cart, setCart] = useState({}); 
+          const [dateError, setDateError] = useState(''); 
+          const [menuCart, setMenuCart] = useState({}); 
+          const [paymentMethod, setPaymentMethod] = useState('counter');
+          const [bentoCart, setBentoCart] = useState({});
+          const [bentoFormData, setBentoFormData] = useState({ name: '', date: '', time: '', phone: '' });
+          const [bentoDateError, setBentoDateError] = useState('');
+          const [showMenuInReservation, setShowMenuInReservation] = useState(false);
+          const [submitStatus, setSubmitStatus] = useState(null);
+          const [showMoodModal, setShowMoodModal] = useState(false);
+          const [selectedMood, setSelectedMood] = useState(null);
+          const [recommendedItem, setRecommendedItem] = useState(null);
+
+          const displayNews = useMemo(() => {
+            const today = new Date().toISOString().split('T')[0];
+            return newsData
+              .filter(item => {
+                if (!item.startDate || !item.endDate) return false;
+                return item.startDate <= today && item.endDate >= today;
+              })
+              .sort((a, b) => {
+                if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
+                return new Date(b.startDate) - new Date(a.startDate);
+              });
+          }, [newsData]);
+
+          const generateTimeSlots = (dateStr) => {
+            if (!dateStr) return [];
+            const date = new Date(dateStr);
+            const day = date.getDay();
+            const slots = [];
+            if (day === 1 || day === 2) return [];
+            let startHour = 7;
+            let startMin = 0;
+            let endHour, endMin;
+            if (day === 0 || day === 6) { endHour = 17; endMin = 0; } else { endHour = 15; endMin = 0; }
+            let currentH = startHour;
+            let currentM = startMin;
+            while (currentH < endHour || (currentH === endHour && currentM <= endMin)) {
+              const hStr = currentH.toString().padStart(2, '0');
+              const mStr = currentM.toString().padStart(2, '0');
+              slots.push(`${hStr}:${mStr}`);
+              currentM += 30;
+              if (currentM >= 60) { currentH++; currentM = 0; }
+            }
+            return slots;
+          };
+
+          const generateSpaceStartTimes = () => {
+            const slots = [];
+            for (let h = 7; h <= 19; h++) {
+              slots.push(`${h.toString().padStart(2, '0')}:00`);
+              if (h < 19) slots.push(`${h.toString().padStart(2, '0')}:30`);
+            }
+            return slots;
+          };
+
+          const generateSpaceEndTimes = () => {
+            const slots = [];
+            for (let h = 9; h <= 21; h++) {
+              slots.push(`${h.toString().padStart(2, '0')}:00`);
+              if (h < 21) slots.push(`${h.toString().padStart(2, '0')}:30`);
+            }
+            return slots;
+          };
+
+          const generateBentoTimeSlots = (dateStr) => {
+            if (!dateStr) return [];
+            const date = new Date(dateStr);
+            const day = date.getDay();
+            const slots = [];
+            if (day === 1 || day === 2) return [];
+            let startHour = 10; 
+            let startMin = 0;
+            let endHour, endMin;
+            if (day === 0 || day === 6) { endHour = 16; endMin = 30; } else { endHour = 14; endMin = 30; }
+            let currentH = startHour;
+            let currentM = startMin;
+            while (currentH < endHour || (currentH === endHour && currentM <= endMin)) {
+              const hStr = currentH.toString().padStart(2, '0');
+              const mStr = currentM.toString().padStart(2, '0');
+              slots.push(`${hStr}:${mStr}`);
+              currentM += 30;
+              if (currentM >= 60) { currentH++; currentM = 0; }
+            }
+            return slots;
+          };
+
+          const copyOrderToClipboard = (text) => {
+            const textArea = document.createElement("textarea");
+            textArea.value = text;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            textArea.style.top = "0";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            let successful = false;
+            try { successful = document.execCommand('copy'); } catch (err) { console.error('Copy failed', err); }
+            document.body.removeChild(textArea);
+            return successful;
+          };
+
+          const sendViaLine = (message) => {
+            if (copyOrderToClipboard(message)) {
+              setSubmitStatus('copied');
+              window.open(LINE_URL, '_blank');
+            } else {
+              showToast("自動複製失敗，請手動複製", "error");
+              setTimeout(() => window.open(LINE_URL, '_blank'), 1500);
+            }
+          };
+
+          const sendViaEmail = (message, subject) => {
+            if (copyOrderToClipboard(message)) {
+              showToast('訂單已複製，正開啟郵件軟體...', 'success');
+              const mailtoLink = `mailto:${SHOP_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+              window.location.href = mailtoLink;
+            } else {
+              showToast('複製失敗', 'error');
+            }
+          };
+
+          const handleMoodSelect = (mood) => {
+            setSelectedMood(mood);
+            const possibleIds = RECOMMENDATIONS[mood.id];
+            const randomId = possibleIds[Math.floor(Math.random() * possibleIds.length)];
+            let foundItem = null;
+            let foundCategory = '';
+            const bento = BentoData.find(b => b.id === randomId);
+            if (bento) { foundItem = bento; foundCategory = 'bento'; } else {
+              Object.entries(MenuItems).forEach(([cat, items]) => {
+                const item = items.find(i => i.id === randomId);
+                if (item) { foundItem = item; foundCategory = 'menu'; }
+              });
+            }
+            if (foundItem) { setRecommendedItem({ ...foundItem, categoryType: foundCategory }); }
+          };
+
+          const resetMoodQuiz = () => { setSelectedMood(null); setRecommendedItem(null); };
+
+          const handleInputChange = (e) => {
+            const { name, value } = e.target;
+            if (name === 'date') {
+              setDateError(''); 
+              const day = new Date(value).getDay();
+              if (reservationType === 'table') {
+                if (day === 1 || day === 2) { 
+                  setDateError('週一、週二為店休日，請選擇其他日期。');
+                  setFormData(prev => ({ ...prev, date: '', time: '' })); 
+                  return;
+                }
+              }
+              setFormData(prev => ({ ...prev, [name]: value, time: '', endTime: '' })); 
+            } else {
+              setFormData(prev => ({ ...prev, [name]: value }));
+            }
+          };
+
+          const handleEquipmentChange = (item) => {
+            setFormData(prev => {
+              const currentEquipment = prev.equipment || [];
+              if (currentEquipment.includes(item)) { return { ...prev, equipment: currentEquipment.filter(i => i !== item) }; } else { return { ...prev, equipment: [...currentEquipment, item] }; }
+            });
+          };
+
+          const handleBentoInputChange = (e) => {
+            const { name, value } = e.target;
+            if (name === 'date') {
+              setBentoDateError('');
+              const day = new Date(value).getDay();
+              if (day === 1 || day === 2) {
+                setBentoDateError('抱歉，週一及週二公休，便當不提供自取。');
+                setBentoFormData(prev => ({ ...prev, date: '', time: '' }));
+                return;
+              }
+              setBentoFormData(prev => ({ ...prev, [name]: value, time: '' }));
+            } else {
+              setBentoFormData(prev => ({ ...prev, [name]: value }));
+            }
+          };
+
+          const updateCart = (item, delta) => {
+            setCart(prev => {
+              const currentQty = prev[item.id] || 0;
+              const newQty = Math.max(0, currentQty + delta);
+              if (newQty === 0) { const { [item.id]: _, ...rest } = prev; return rest; }
+              return { ...prev, [item.id]: newQty };
+            });
+          };
+
+          const getCartTotal = () => {
+            let total = 0;
+            Object.entries(cart).forEach(([id, qty]) => {
+              let item;
+              Object.values(MenuItems).forEach(category => {
+                const found = category.find(i => i.id === id);
+                if (found) item = found;
+              });
+              if (item) total += item.price * qty;
+            });
+            return total;
+          };
+
+          const updateMenuCart = (item, delta) => {
+            setMenuCart(prev => {
+              const currentQty = prev[item.id] || 0;
+              const newQty = Math.max(0, currentQty + delta);
+              if (newQty === 0) { const { [item.id]: _, ...rest } = prev; return rest; }
+              return { ...prev, [item.id]: newQty };
+            });
+          };
+
+          const getMenuCartTotal = () => {
+            let total = 0;
+            Object.entries(menuCart).forEach(([id, qty]) => {
+              let item;
+              Object.values(MenuItems).forEach(category => {
+                const found = category.find(i => i.id === id);
+                if (found) item = found;
+              });
+              if (item) total += item.price * qty;
+            });
+            return total;
+          };
+
+          const handleMenuCheckout = () => {
+            if (Object.keys(menuCart).length === 0) { showToast('購物車是空的喔！', 'error'); return; }
+            showToast('訂單已送出！請到櫃檯結帳', 'success');
+            setMenuCart({});
+            setTimeout(() => { window.open(DUDOO_URL, '_blank'); }, 1500);
+          };
+
+          const updateBentoCart = (item, delta) => {
+            setBentoCart(prev => {
+              const currentQty = prev[item.id] || 0;
+              const newQty = Math.max(0, currentQty + delta);
+              if (newQty === 0) { const { [item.id]: _, ...rest } = prev; return rest; }
+              return { ...prev, [item.id]: newQty };
+            });
+          };
+
+          const getBentoCartTotal = () => {
+            let total = 0;
+            Object.entries(bentoCart).forEach(([id, qty]) => {
+              const item = BentoData.find(b => b.id === id);
+              if (item) total += item.price * qty;
+            });
+            return total;
+          };
+
+          const getBentoSummaryText = () => {
+            if (Object.keys(bentoCart).length === 0) return '';
+            return Object.entries(bentoCart)
+              .map(([id, qty]) => {
+                const item = BentoData.find(b => b.id === id);
+                return item ? `${item.name} x${qty}` : '';
+              })
+              .filter(Boolean)
+              .join('\n');
+          };
+
+          const formatOrderMessage = () => {
+            let message = `【溫柔時光Life&Coffee 預約單】\n`;
+            message += `------------------\n`;
+            if (formData.eventName) message += `活動名稱：${formData.eventName}\n`;
+            message += `姓名：${formData.name}\n`;
+            message += `電話：${formData.phone}\n`;
+            message += `日期：${formData.date}\n`;
+            if (reservationType === 'space') { message += `包場時間：${formData.time} ~ ${formData.endTime}\n`; } else { message += `預約時間：${formData.time}\n`; }
+            message += `人數：${formData.people}人\n`;
+            message += `類型：${reservationType === 'space' ? '空間包場' : '一般訂位'}\n`;
+            if (reservationType === 'space' && formData.equipment && formData.equipment.length > 0) {
+              const eqList = formData.equipment.map(item => {
+                if (item === '其他' && formData.otherEquipment) return `其他(${formData.otherEquipment})`;
+                return item;
+              });
+              message += `設備需求：${eqList.join(', ')}\n`;
+            }
+            if (Object.keys(cart).length > 0) {
+              message += `------------------\n`;
+              message += `【預點餐點】\n`;
+              Object.entries(cart).forEach(([id, qty]) => {
+                let item;
+                Object.values(MenuItems).forEach(category => {
+                  const found = category.find(i => i.id === id);
+                  if (found) item = found;
+                });
+                if (item) message += `${item.name} x ${qty}\n`;
+              });
+              message += `預計金額：NT.${getCartTotal()}\n`;
+            }
+            if (formData.notes) { message += `------------------\n`; message += `備註：${formData.notes}`; }
+            return message;
+          };
+
+          const handleBentoSubmit = (e) => {
+            e.preventDefault();
+            const submitter = e.nativeEvent.submitter.name;
+            if (Object.keys(bentoCart).length === 0) { showToast('請至少選擇一份便當', 'error'); return; }
+            if (!bentoFormData.time) { showToast('請選擇取餐時間', 'error'); return; }
+            let message = `【溫柔時光Life&Coffee 便當預訂】\n`;
+            message += `------------------\n`;
+            message += `訂購人：${bentoFormData.name}\n`;
+            message += `取餐日期：${bentoFormData.date}\n`;
+            message += `取餐時間：${bentoFormData.time}\n`;
+            message += `聯絡電話：${bentoFormData.phone}\n`;
+            message += `------------------\n`;
+            message += `【訂購明細】\n`;
+            message += getBentoSummaryText();
+            message += `\n------------------\n`;
+            message += `總金額：NT.${getBentoCartTotal()}\n`;
+            message += `(便當只限外帶自取)`;
+            if (submitter === 'email') { sendViaEmail(message, '溫柔時光便當預訂'); } else { sendViaLine(message); }
+          };
+
+          const handleSubmit = (e) => {
+            e.preventDefault();
+            const submitter = e.nativeEvent.submitter.name;
+            if (reservationType === 'table' && !formData.time) { showToast('請選擇預約時間', 'error'); return; }
+            if (reservationType === 'space') {
+              if (!formData.time || !formData.endTime) { showToast('請選擇包場開始與結束時間', 'error'); return; }
+              if (formData.endTime <= formData.time) { showToast('結束時間必須晚於開始時間', 'error'); return; }
+              if (formData.equipment.includes('其他') && !formData.otherEquipment.trim()) { showToast('請填寫「其他」設備的具體需求', 'error'); return; }
+            }
+            const message = formatOrderMessage();
+            if (submitter === 'email') { sendViaEmail(message, '溫柔時光訂位預約'); } else { sendViaLine(message); }
+          };
+
+          const NavButton = ({ tab, label, icon }) => (
+            <button onClick={() => { setActiveTab(tab); setMobileMenuOpen(false); }} className={`flex items-center gap-2 px-5 py-3 rounded-full transition-all duration-300 ${activeTab === tab ? 'bg-[#8c7b70] text-white shadow-md' : 'bg-transparent text-[#5d5c56] hover:bg-[#e7e5e4]'}`}>
+              {icon} <span className="font-medium tracking-wide">{label}</span>
+            </button>
+          );
+
+          const MenuSelectionItem = ({ item }) => {
+            const qty = cart[item.id] || 0;
+            return (
+              <div className="flex items-center justify-between p-3 border-b border-[#e7e5e4] last:border-0">
+                <div className="flex-1">
+                  <div className="font-medium text-[#44403c]">{item.name}</div>
+                  <div className="text-sm text-[#8c7b70]">NT.{item.price}</div>
+                </div>
+                <div className="flex items-center gap-3">
+                  {qty > 0 && ( <> <button type="button" onClick={() => updateCart(item, -1)} className="w-8 h-8 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={16} /></button> <span className="w-4 text-center font-bold text-[#44403c]">{qty}</span> </> )}
+                  <button type="button" onClick={() => updateCart(item, 1)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={16} /></button>
+                </div>
+              </div>
+            );
+          };
+
+          return (
+            <div className="min-h-screen font-sans selection:bg-[#d6c0a8] selection:text-white" style={{ backgroundColor: COLORS.cream }}>
+              {toast.show && <Toast message={toast.message} type={toast.type} onClose={() => setToast({ ...toast, show: false })} />}
+              <button onClick={() => { setShowMoodModal(true); resetMoodQuiz(); }} className="fixed bottom-24 right-4 md:bottom-10 md:right-10 z-40 bg-[#44403c] text-white rounded-full p-4 shadow-xl hover:scale-110 transition-transform duration-300 flex items-center gap-2 group border-2 border-[#d6c0a8]" title="不知道吃什麼？">
+                <Sparkles size={24} className="group-hover:text-yellow-300 animate-pulse" /> <span className="hidden md:inline font-bold pr-2">今天吃什麼？</span>
+              </button>
+              {showMoodModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                  <div className="bg-[#fdfbf7] rounded-[2rem] w-full max-w-md p-6 shadow-2xl relative overflow-hidden border-4 border-[#e7e5e4]">
+                    <button onClick={() => setShowMoodModal(false)} className="absolute top-4 right-4 p-2 bg-[#f5f5f4] rounded-full hover:bg-[#e7e5e4] transition-colors"><X size={20} className="text-[#5d5c56]" /></button>
+                    {!recommendedItem ? (
+                      <div className="text-center py-4">
+                        <div className="w-16 h-16 bg-[#d6c0a8] rounded-full flex items-center justify-center mx-auto mb-4 text-white"><Smile size={32} /></div>
+                        <h3 className="text-2xl font-bold text-[#44403c] mb-2">今天心情如何？</h3>
+                        <p className="text-[#8c7b70] mb-6">讓我們為你推薦最適合的美味！</p>
+                        <div className="grid grid-cols-2 gap-3">
+                          {MOODS.map(mood => (
+                            <button key={mood.id} onClick={() => handleMoodSelect(mood)} className={`p-4 rounded-2xl border-2 border-transparent transition-all hover:scale-105 ${mood.color} ${mood.id === 'hungry' ? 'col-span-2' : ''}`}>
+                              <div className="flex flex-col items-center gap-2">{mood.icon} <span className="font-bold">{mood.label}</span></div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-4 animate-fade-in">
+                        <div className="text-sm font-bold text-[#8c7b70] mb-2 tracking-widest">GENTLE TIME</div>
+                        <h3 className="text-2xl font-bold text-[#44403c] mb-1">{selectedMood?.label}的你</h3>
+                        <p className="text-[#5d5c56] text-sm mb-6">{selectedMood?.desc} 適合來點...</p>
+                        <div className="bg-white p-6 rounded-2xl shadow-sm border-2 border-[#e7e5e4] mb-6 relative overflow-hidden group">
+                          <div className="absolute -right-4 -top-4 w-20 h-20 bg-[#d6c0a8]/20 rounded-full blur-xl"></div>
+                          <h4 className="text-xl font-bold text-[#44403c] mb-2">{recommendedItem.name}</h4>
+                          <div className="text-2xl font-bold text-[#8c7b70] mb-2">NT.{recommendedItem.price}</div>
+                          {recommendedItem.desc && <p className="text-sm text-[#a8a29e]">{recommendedItem.desc}</p>}
+                          {recommendedItem.note && <span className="inline-block mt-2 px-2 py-1 bg-red-100 text-red-600 text-xs rounded font-bold">{recommendedItem.note}</span>}
+                        </div>
+                        <div className="flex gap-3">
+                          <button onClick={resetMoodQuiz} className="flex-1 py-3 rounded-xl bg-[#f5f5f4] text-[#5d5c56] font-bold hover:bg-[#e7e5e4] transition-colors">再測一次</button>
+                          <button onClick={() => { setShowMoodModal(false); setActiveTab('menu'); }} className="flex-1 py-3 rounded-xl bg-[#44403c] text-white font-bold hover:bg-[#292524] transition-colors flex items-center justify-center gap-2">前往點餐 <ChevronRight size={16} /></button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              <nav className="sticky top-0 z-50 bg-[#fdfbf7]/90 backdrop-blur-md border-b border-[#e7e5e4] px-6 py-4 shadow-sm">
+                <div className="max-w-6xl mx-auto flex justify-between items-center">
+                  <div className="flex items-center gap-3 cursor-pointer" onClick={() => setActiveTab('home')}>
+                    <div className="w-10 h-10 bg-[#8c7b70] rounded-full flex items-center justify-center text-white"><span className="font-serif font-bold text-xl">W</span></div>
+                    <div><h1 className="text-xl font-bold text-[#44403c] tracking-wider">溫柔時光Life&Coffee</h1><p className="text-xs text-[#8c7b70] tracking-[0.2em]">GENTLE TIME</p></div>
+                  </div>
+                  <div className="hidden md:flex gap-2">
+                    <NavButton tab="home" label="首頁" icon={<Home size={18} />} />
+                    <NavButton tab="menu" label="美味菜單" icon={<Utensils size={18} />} />
+                    <NavButton tab="bento" label="便當預訂" icon={<ShoppingBag size={18} />} />
+                    <NavButton tab="reservation" label="訂位預約" icon={<Calendar size={18} />} />
+                  </div>
+                  <button className="md:hidden text-[#44403c] p-2" onClick={() => setMobileMenuOpen(!mobileMenuOpen)}>{mobileMenuOpen ? <X /> : <MenuIcon />}</button>
+                </div>
+                {mobileMenuOpen && (
+                  <div className="md:hidden absolute top-full left-0 w-full bg-[#fdfbf7] border-b border-[#e7e5e4] shadow-lg py-4 px-4 flex flex-col gap-2">
+                    <NavButton tab="home" label="首頁" icon={<Home size={18} />} />
+                    <NavButton tab="menu" label="美味菜單" icon={<Utensils size={18} />} />
+                    <NavButton tab="bento" label="便當預訂" icon={<ShoppingBag size={18} />} />
+                    <NavButton tab="reservation" label="訂位預約" icon={<Calendar size={18} />} />
+                  </div>
+                )}
+              </nav>
+              <main className="max-w-6xl mx-auto px-4 py-8 md:py-12">
+                {activeTab === 'home' && (
+                  <div className="space-y-12 animate-fade-in">
+                    <div className="bg-[#f5f5f4] rounded-[2rem] p-8 md:p-16 text-center relative overflow-hidden shadow-sm">
+                      <div className="relative z-10 max-w-2xl mx-auto">
+                        <span className="inline-block px-4 py-1.5 rounded-full bg-[#d6c0a8] text-white text-sm tracking-widest mb-6">EST. 2025</span>
+                        <h2 className="text-4xl md:text-5xl font-serif font-bold text-[#44403c] mb-6 leading-tight">在城市角落<br/>遇見一段溫柔時光</h2>
+                        <p className="text-[#5d5c56] text-lg mb-8 leading-relaxed">一杯手沖的溫度，一份手作的堅持。<br/>無論是悠閒的早午餐，還是繁忙午間的精緻便當，<br/>溫柔時光，等候您的光臨。</p>
+                        <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                          <button onClick={() => setActiveTab('menu')} className="px-8 py-3 bg-[#44403c] text-white rounded-full hover:bg-[#292524] transition-colors shadow-lg">瀏覽菜單</button>
+                          <button onClick={() => setActiveTab('bento')} className="px-8 py-3 bg-[#8c7b70] text-white rounded-full hover:bg-[#786a60] transition-colors shadow-lg">預訂便當</button>
+                          <button onClick={() => setActiveTab('reservation')} className="px-8 py-3 bg-white text-[#44403c] border border-[#e7e5e4] rounded-full hover:bg-[#fafaf9] transition-colors shadow-sm">立即訂位</button>
+                        </div>
+                      </div>
+                      <div className="absolute top-0 right-0 w-64 h-64 bg-[#e7e5e4] rounded-full mix-blend-multiply filter blur-3xl opacity-30 -translate-y-1/2 translate-x-1/2"></div>
+                      <div className="absolute bottom-0 left-0 w-64 h-64 bg-[#d6c0a8] rounded-full mix-blend-multiply filter blur-3xl opacity-20 translate-y-1/2 -translate-x-1/2"></div>
+                    </div>
+                    {displayNews.length > 0 && (
+                      <div className="max-w-4xl mx-auto bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-[#e7e5e4] relative overflow-hidden animate-fade-in">
+                        <div className="flex items-center gap-3 mb-6 border-b border-[#f5f5f4] pb-4">
+                          <div className="w-10 h-10 bg-[#fef3c7] rounded-full flex items-center justify-center text-yellow-600"><Megaphone size={20} /></div>
+                          <h3 className="text-xl font-bold text-[#44403c]">最新公告</h3>
+                        </div>
+                        <div className="space-y-4">
+                          {displayNews.map((news) => (
+                            <div key={news.id} className="group flex flex-col md:flex-row md:items-start gap-3 p-4 rounded-xl hover:bg-[#fafaf9] transition-colors border-l-4 border-transparent hover:border-[#d6c0a8]">
+                              <div className="flex items-center gap-3 shrink-0 md:w-32">
+                                {news.isPinned && <Pin size={16} className="text-[#8c7b70] fill-[#8c7b70] rotate-45" />}
+                                <span className={`text-sm font-medium ${news.isPinned ? 'text-[#8c7b70]' : 'text-[#a8a29e]'}`}>{news.startDate ? news.startDate.replace(/-/g, '/') : ''}</span>
+                              </div>
+                              <p className="text-[#5d5c56] leading-relaxed flex-1 font-medium group-hover:text-[#44403c]">{news.content}</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    <div className="grid md:grid-cols-3 gap-6">
+                      <div className="bg-white p-8 rounded-3xl shadow-sm border border-[#f5f5f4] hover:shadow-md transition-shadow">
+                        <Clock className="w-10 h-10 text-[#d6c0a8] mb-4" />
+                        <h3 className="text-xl font-bold text-[#44403c] mb-2">營業時間</h3>
+                        <ul className="text-[#5d5c56] space-y-1">
+                          <li className="flex justify-between"><span>週三至週五</span> <span>07:00 - 15:00</span></li>
+                          <li className="flex justify-between"><span>週六至週日</span> <span>07:00 - 17:00</span></li>
+                          <li className="flex justify-between text-[#d6c0a8]"><span>週一、週二</span> <span>公休</span></li>
+                        </ul>
+                      </div>
+                      <div className="bg-white p-8 rounded-3xl shadow-sm border border-[#f5f5f4] hover:shadow-md transition-shadow">
+                        <MapPin className="w-10 h-10 text-[#d6c0a8] mb-4" />
+                        <h3 className="text-xl font-bold text-[#44403c] mb-2">地理位置</h3>
+                        <p className="text-[#5d5c56] mb-4">台中市中區臺灣大道一段1號</p>
+                        <a href="https://www.google.com/maps/search/?api=1&query=台中市中區臺灣大道一段1號" target="_blank" rel="noreferrer" className="inline-flex items-center text-[#8c7b70] hover:text-[#44403c] font-medium">開啟導航 <ChevronRight size={16} /></a>
+                      </div>
+                      <div className="bg-white p-8 rounded-3xl shadow-sm border border-[#f5f5f4] hover:shadow-md transition-shadow">
+                        <Phone className="w-10 h-10 text-[#d6c0a8] mb-4" />
+                        <h3 className="text-xl font-bold text-[#44403c] mb-2">聯絡我們</h3>
+                        <p className="text-[#5d5c56] mb-4">歡迎來電預約或諮詢包場服務。</p>
+                        <a href="tel:0910123688" className="text-xl font-bold text-[#8c7b70] hover:text-[#44403c] tracking-wider">0910-123688</a>
+                      </div>
+                    </div>
+                  </div>
+                )}
+                {/* 為了節省篇幅，其他 Tab 內容 (Menu, Bento, Reservation) 與 App.jsx 完全相同，這裡已包含完整邏輯的複製版 */}
+                {activeTab === 'menu' && (
+                  <div className="animate-fade-in pb-32">
+                    <div className="text-center mb-12"><h2 className="text-3xl font-serif font-bold text-[#44403c] mb-4">店內美饌</h2><p className="text-[#8c7b70]">精心挑選食材，為您呈現最純粹的美味</p></div>
+                    <div className="flex flex-wrap justify-center gap-3 mb-10 sticky top-24 z-30 py-4 bg-[#fdfbf7]/95 backdrop-blur">{MenuCategories.map((cat) => (<button key={cat.id} onClick={() => { const element = document.getElementById(cat.id); if (element) { const offset = 100; const elementPosition = element.getBoundingClientRect().top; const offsetPosition = elementPosition + window.pageYOffset - offset; window.scrollTo({ top: offsetPosition, behavior: "smooth" }); } }} className="px-6 py-2 bg-white border border-[#e7e5e4] rounded-full text-[#5d5c56] hover:bg-[#d6c0a8] hover:text-white transition-colors shadow-sm flex items-center gap-2 cursor-pointer">{cat.icon} {cat.name}</button>))}</div>
+                    <div className="space-y-16 max-w-4xl mx-auto">
+                      <section id="food" className="scroll-mt-36"><div className="flex items-center gap-4 mb-6"><div className="h-px bg-[#d6c0a8] flex-1"></div><h3 className="text-2xl font-bold text-[#44403c] flex items-center gap-2"><Utensils className="text-[#d6c0a8]" /> 主餐類</h3><div className="h-px bg-[#d6c0a8] flex-1"></div></div><div className="grid md:grid-cols-2 gap-6">{MenuItems.food.map((item) => { const qty = menuCart[item.id] || 0; return (<div id={item.id} key={item.id} className={`bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition-all relative overflow-hidden ${qty > 0 ? 'border-[#8c7b70] ring-1 ring-[#8c7b70]' : 'border-[#f5f5f4]'}`}>{item.recommend && <div className="absolute top-0 right-0 bg-[#d6c0a8] text-white text-xs px-3 py-1 rounded-bl-lg">店長推薦</div>}<div className="flex justify-between items-start mb-2"><h4 className="text-lg font-bold text-[#44403c]">{item.name}</h4><span className="text-lg font-bold text-[#8c7b70]">NT.{item.price}</span></div><p className="text-sm text-[#5d5c56] leading-relaxed mb-4">{item.desc}</p>{item.tag && <span className="inline-block mb-3 text-xs bg-[#e7e5e4] text-[#5d5c56] px-2 py-1 rounded">{item.tag}</span>}<div className="flex items-center justify-end gap-3 mt-auto">{qty > 0 && (<><button onClick={() => updateMenuCart(item, -1)} className="w-8 h-8 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={16} /></button><span className="w-6 text-center font-bold text-[#44403c] text-lg">{qty}</span></>)}<button onClick={() => updateMenuCart(item, 1)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={16} /></button></div></div>); })}</div></section>
+                      <section id="rice" className="scroll-mt-36"><div className="flex items-center gap-4 mb-6"><div className="h-px bg-[#d6c0a8] flex-1"></div><h3 className="text-2xl font-bold text-[#44403c] flex items-center gap-2"><Utensils className="text-[#d6c0a8]" /> 飯類料理</h3><div className="h-px bg-[#d6c0a8] flex-1"></div></div><div className="grid md:grid-cols-2 gap-6">{MenuItems.rice.map((item) => { const qty = menuCart[item.id] || 0; return (<div id={item.id} key={item.id} className={`bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition-all ${qty > 0 ? 'border-[#8c7b70] ring-1 ring-[#8c7b70]' : 'border-[#f5f5f4]'}`}><div className="flex justify-between items-start mb-2"><div><h4 className="text-lg font-bold text-[#44403c]">{item.name}</h4>{item.tag && <span className="text-xs text-[#16a34a] flex items-center gap-1 mt-1"><Leaf size={12}/> {item.tag}</span>}{item.note && <span className="text-xs text-[#dc2626] mt-1 block">{item.note}</span>}</div><span className="text-lg font-bold text-[#8c7b70]">NT.{item.price}</span></div><div className="flex items-center justify-end gap-3 mt-4">{qty > 0 && (<><button onClick={() => updateMenuCart(item, -1)} className="w-8 h-8 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={16} /></button><span className="w-6 text-center font-bold text-[#44403c] text-lg">{qty}</span></>)}<button onClick={() => updateMenuCart(item, 1)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={16} /></button></div></div>); })}</div></section>
+                      <section id="pizza" className="scroll-mt-36"><div className="flex items-center gap-4 mb-6"><div className="h-px bg-[#d6c0a8] flex-1"></div><h3 className="text-2xl font-bold text-[#44403c] flex items-center gap-2"><Utensils className="text-[#d6c0a8]" /> Pizza & 甜點</h3><div className="h-px bg-[#d6c0a8] flex-1"></div></div><div className="grid md:grid-cols-1 gap-6">{MenuItems.pizza.map((item) => { const qty = menuCart[item.id] || 0; return (<div id={item.id} key={item.id} className={`bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition-all ${qty > 0 ? 'border-[#8c7b70] ring-1 ring-[#8c7b70]' : 'border-[#f5f5f4]'}`}><div className="flex justify-between items-center mb-2"><h4 className="text-lg font-bold text-[#44403c]">{item.name}</h4><span className="text-md font-medium text-[#8c7b70] bg-[#f5f5f4] px-3 py-1 rounded-full">{item.price}</span></div><p className="text-sm text-[#5d5c56] mb-2">{item.desc}</p>{item.note && <p className="text-xs text-[#d6c0a8] mb-2">{item.note}</p>}<div className="flex items-center justify-end gap-3">{qty > 0 && (<><button onClick={() => updateMenuCart(item, -1)} className="w-8 h-8 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={16} /></button><span className="w-6 text-center font-bold text-[#44403c] text-lg">{qty}</span></>)}<button onClick={() => updateMenuCart(item, 1)} className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={16} /></button></div></div>); })}</div></section>
+                      <section id="drink" className="scroll-mt-36"><div className="flex items-center gap-4 mb-6"><div className="h-px bg-[#d6c0a8] flex-1"></div><h3 className="text-2xl font-bold text-[#44403c] flex items-center gap-2"><Coffee className="text-[#d6c0a8]" /> 飲品系列</h3><div className="h-px bg-[#d6c0a8] flex-1"></div></div><div className="bg-[#f5f5f4] p-4 rounded-xl mb-6 text-sm text-[#5d5c56] flex items-start gap-3"><Info className="shrink-0 text-[#d6c0a8]" size={18} /><div><p className="font-bold mb-1">甜度選擇：正常／微糖／多蜂蜜（＋20 元）</p><p>特調系列甜度固定：正常／微糖</p></div></div><div className="grid md:grid-cols-2 gap-4">{MenuItems.drink.map((item) => { const qty = menuCart[item.id] || 0; return (<div id={item.id} key={item.id} className={`bg-white p-4 rounded-xl border hover:bg-[#fafaf9] transition-colors flex justify-between items-center ${qty > 0 ? 'border-[#8c7b70] ring-1 ring-[#8c7b70]' : 'border-[#f5f5f4]'}`}><div><h4 className="font-medium text-[#44403c]">{item.name}</h4><span className="text-xs text-[#a8a29e]">{item.note}</span><div className="font-bold text-[#8c7b70] mt-1">{typeof item.price === 'number' ? `NT.${item.price}` : item.price}</div></div><div className="flex items-center gap-2">{qty > 0 && (<><button onClick={() => updateMenuCart(item, -1)} className="w-7 h-7 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4]"><Minus size={14} /></button><span className="w-4 text-center font-bold text-[#44403c]">{qty}</span></>)}<button onClick={() => updateMenuCart(item, 1)} className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={14} /></button></div></div>); })}</div></section>
+                    </div>
+                    {Object.keys(menuCart).length > 0 && (<div className="fixed bottom-0 left-0 w-full bg-white border-t border-[#e7e5e4] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] p-4 z-50 animate-fade-in"><div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4"><div className="flex-1 w-full md:w-auto"><div className="text-xs text-[#8c7b70] font-bold mb-1">支付方式</div><div className="flex items-center gap-4"><label className="flex items-center gap-2 cursor-pointer"><input type="radio" name="payment" value="counter" checked={paymentMethod === 'counter'} onChange={() => setPaymentMethod('counter')} className="accent-[#8c7b70]" /><span className="text-[#44403c] text-sm font-bold flex items-center gap-1"><Store size={16}/> 到櫃檯結帳</span></label></div></div><div className="flex items-center gap-4 w-full md:w-auto"><div className="text-right"><div className="text-xs text-[#5d5c56]">總金額</div><div className="text-xl font-bold text-[#44403c]">NT.{getMenuCartTotal()}</div></div><button onClick={handleMenuCheckout} className="flex-1 md:flex-none px-8 py-3 bg-[#44403c] text-white rounded-xl font-bold hover:bg-[#292524] transition-colors flex items-center justify-center gap-2"><CreditCard size={18} /> 送出訂單</button></div></div></div>)}
+                  </div>
+                )}
+                {activeTab === 'bento' && (
+                  <div className="animate-fade-in">
+                    <div className="text-center mb-10"><h2 className="text-3xl font-serif font-bold text-[#44403c] mb-4">便當預訂</h2><p className="text-[#8c7b70] max-w-lg mx-auto">上班族的質感午餐選擇。提醒您：便當只限外帶自取。</p></div>
+                    <div className="grid md:grid-cols-2 gap-8 items-start">
+                       <div className="bg-white rounded-[2rem] p-8 shadow-sm border border-[#f5f5f4]"><h3 className="text-xl font-bold text-[#44403c] mb-6 flex items-center gap-2"><ShoppingBag className="text-[#d6c0a8]" /> 今日口味</h3><div className="space-y-4">{BentoData.map((bento) => { const qty = bentoCart[bento.id] || 0; return (<div id={bento.id} key={bento.id} className="flex items-center justify-between p-3 rounded-lg hover:bg-[#fafaf9] transition-colors border-b border-dashed border-[#e7e5e4] last:border-0"><div className="flex-1"><div className="flex items-center gap-2 mb-1"><div className={`w-2 h-2 rounded-full ${bento.price > 200 ? 'bg-red-400' : 'bg-[#d6c0a8]'}`}></div><span className="text-[#5d5c56] font-medium">{bento.name}</span>{bento.note && <span className="text-[10px] bg-red-100 text-red-600 px-1.5 py-0.5 rounded-full">{bento.note}</span>}</div><span className="font-bold text-[#8c7b70] text-sm ml-4">NT.{bento.price}</span></div><div className="flex items-center gap-3">{qty > 0 && (<><button onClick={() => updateBentoCart(bento, -1)} className="w-7 h-7 rounded-full bg-[#f5f5f4] flex items-center justify-center text-[#5d5c56] hover:bg-[#e7e5e4] transition-colors"><Minus size={14} /></button><span className="w-4 text-center font-bold text-[#44403c] text-sm">{qty}</span></>)}<button onClick={() => updateBentoCart(bento, 1)} className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${qty > 0 ? 'bg-[#8c7b70] text-white' : 'bg-[#e7e5e4] text-[#5d5c56]'}`}><Plus size={14} /></button></div></div>); })}</div><div className="mt-8 p-4 bg-[#f5f5f4] rounded-xl text-center"><p className="text-[#8c7b70] font-medium text-sm leading-relaxed">限定店內自取<br/>不便自取可以上 Uber Eats 點餐，搜尋 溫柔時光Life&Coffee</p></div></div>
+                       <div className="bg-white rounded-[2rem] p-8 shadow-md border border-[#e7e5e4] sticky top-24">
+                         <h3 className="text-xl font-bold text-[#44403c] mb-6">預訂資料</h3>
+                         <form className="space-y-4" onSubmit={handleBentoSubmit}>
+                           <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">取餐日期</label><input name="date" type="date" value={bentoFormData.date} onChange={handleBentoInputChange} className={`w-full px-4 py-2 rounded-lg border bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] ${bentoDateError ? 'border-red-500' : 'border-[#e7e5e4]'}`} required />{bentoDateError && <p className="text-xs text-red-500 mt-2 pl-1 flex items-center gap-1 font-bold animate-pulse"><AlertCircle size={14}/> {bentoDateError}</p>}</div><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">取餐時間</label><select name="time" value={bentoFormData.time} onChange={handleBentoInputChange} disabled={!bentoFormData.date || !!bentoDateError} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] disabled:bg-[#f5f5f4] disabled:text-gray-400 appearance-none" required><option value="">請選擇時段</option>{generateBentoTimeSlots(bentoFormData.date).map(slot => (<option key={slot} value={slot}>{slot}</option>))}</select>{!bentoFormData.date ? <p className="text-xs text-[#a8a29e] mt-2 pl-1">請先選擇日期</p> : (!bentoDateError && <p className="text-xs text-[#a8a29e] mt-2 pl-1 font-bold">{new Date(bentoFormData.date).getDay() === 0 || new Date(bentoFormData.date).getDay() === 6 ? '週六、週日 10:00-16:30' : '平日 10:00-14:30'}</p>)}</div></div>
+                           <div><label className="block text-sm font-medium text-[#5d5c56] mb-1">口味與數量</label><div className="w-full px-4 py-3 rounded-lg border border-[#e7e5e4] bg-[#f5f5f4] min-h-[6rem] text-sm text-[#44403c] whitespace-pre-wrap">{Object.keys(bentoCart).length > 0 ? getBentoSummaryText() : <span className="text-gray-400">請由左側菜單點選增加數量...</span>}</div></div>
+                           <div><label className="block text-sm font-medium text-[#5d5c56] mb-1">總金額</label><div className="w-full px-4 py-3 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] text-lg font-bold text-[#8c7b70] flex items-center gap-1">NT. <span>{getBentoCartTotal()}</span></div></div>
+                           <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">訂購人姓名</label><input name="name" type="text" value={bentoFormData.name} onChange={handleBentoInputChange} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" placeholder="請輸入姓名" required /></div><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">聯絡電話</label><input name="phone" type="tel" value={bentoFormData.phone} onChange={handleBentoInputChange} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" placeholder="09xx-xxx-xxx" required /></div></div>
+                           <div className="flex gap-2 mt-4">{submitStatus === 'copied' ? (<button type="button" onClick={() => window.open(LINE_URL, '_blank')} className="flex-1 py-3 bg-[#06c755] text-white rounded-xl hover:bg-[#05b34c] transition-colors shadow-lg flex items-center justify-center gap-2 animate-pulse"><ExternalLink size={18} /> 開啟 LINE</button>) : (<button type="submit" name="line" className="flex-1 py-3 bg-[#06c755] text-white rounded-xl hover:bg-[#05b34c] transition-colors shadow-lg flex items-center justify-center gap-2"><ClipboardList size={18} /> LINE 預訂</button>)}<button type="submit" name="email" className="flex-1 py-3 bg-white border-2 border-[#8c7b70] text-[#8c7b70] rounded-xl hover:bg-[#8c7b70] hover:text-white transition-colors shadow-sm flex items-center justify-center gap-2"><Mail size={18} /> Email 預訂</button></div>
+                           <p className="text-xs text-center text-[#a8a29e] mt-1">預訂後請等候店家確認回覆</p>
+                         </form>
+                       </div>
+                    </div>
+                  </div>
+                )}
+                {activeTab === 'reservation' && (
+                  <div className="animate-fade-in max-w-3xl mx-auto">
+                    <div className="text-center mb-10"><h2 className="text-3xl font-serif font-bold text-[#44403c] mb-4">預約席位</h2><p className="text-[#8c7b70]">為確保服務品質，請提前預約。<br/>確認預約後將自動導向 LINE 傳送訂位資訊。</p></div>
+                    <div className="bg-white rounded-[2.5rem] p-8 md:p-12 shadow-xl border border-[#e7e5e4]">
+                      <div className="flex bg-[#f5f5f4] p-1 rounded-full mb-8"><button onClick={() => {setReservationType('table'); setFormData(prev => ({ ...prev, date: '', time: '' })); setDateError('');}} className={`flex-1 py-3 rounded-full text-sm font-bold transition-all ${reservationType === 'table' ? 'bg-white text-[#44403c] shadow-md' : 'text-[#a8a29e]'}`}>一般訂位</button><button onClick={() => {setReservationType('space'); setFormData(prev => ({ ...prev, date: '', time: '' })); setDateError('');}} className={`flex-1 py-3 rounded-full text-sm font-bold transition-all ${reservationType === 'space' ? 'bg-white text-[#44403c] shadow-md' : 'text-[#a8a29e]'}`}>空間包場</button></div>
+                      {reservationType === 'space' && (<div className="bg-[#f5f5f4] p-6 rounded-2xl mb-8 border border-[#d6c0a8] text-[#5d5c56] space-y-4 text-sm"><h3 className="text-lg font-bold text-[#44403c] flex items-center gap-2 mb-2"><Info size={20} className="text-[#8c7b70]" /> 溫柔時光包場資訊</h3><div className="space-y-3"><div><h4 className="font-bold text-[#44403c] mb-1">收費標準</h4><ul className="list-disc pl-5 space-y-1"><li><span className="font-medium text-[#8c7b70]">週三至週五</span>：4 小時 $5,000（可折抵 $3,000 餐點）</li><li><span className="font-medium text-[#8c7b70]">週六、週日</span>：4 小時 $6,000（可折抵 $4,000 餐點）</li></ul></div><div><h4 className="font-bold text-[#44403c] mb-1">人數限制</h4><p>限 20 人，第 21 人起每人酌收 $200。</p></div><div><h4 className="font-bold text-[#44403c] mb-1">超時費用</h4><p>逾時 10 分鐘以 1 小時計費。</p></div><div className="pt-2 border-t border-[#d6c0a8]/30 mt-2"><h4 className="font-bold text-[#44403c] mb-2">💡 溫馨提醒</h4><ul className="space-y-1 list-none"><li className="flex items-start gap-2"><span className="text-[#8c7b70]">📅</span> <span>需提前 7 天預訂，2 日內支付 30% 訂金保障場地。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🍽</span> <span>提供包場專屬菜單，請於活動 3 天前確認餐點品項。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🪑</span> <span>活動前 30 分鐘可進場佈置與擺放桌椅。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🚫</span> <span>禁帶外食，歡迎選擇店內精選餐點。</span></li></ul></div></div></div>)}
+                      <form onSubmit={handleSubmit} className="space-y-6">
+                        <div className="mb-6"><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1 flex items-center gap-2"><PartyPopper size={16} /> 活動名稱 (選填)</label><input type="text" name="eventName" value={formData.eventName} onChange={handleInputChange} placeholder={reservationType === 'space' ? "例如：慶生會、公司會議" : "例如：家庭聚餐"} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]"/></div>
+                        <div className="grid md:grid-cols-2 gap-6"><div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">預約日期</label><input type="date" name="date" value={formData.date} onChange={handleInputChange} className={`w-full px-5 py-3 rounded-xl border bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] ${dateError ? 'border-red-500' : 'border-[#e7e5e4]'}`} required />{dateError && <p className="text-xs text-red-500 mt-2 pl-1 flex items-center gap-1 font-bold animate-pulse"><AlertCircle size={14}/> {dateError}</p>}{formData.date && !dateError && <p className="text-xs text-[#8c7b70] mt-1 pl-1 flex items-center gap-1"><CheckCircle size={12}/> {reservationType === 'space' ? '包場日期' : '營業日'}</p>}</div><div>{reservationType === 'table' ? (<><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">預約時間</label><select name="time" value={formData.time} onChange={handleInputChange} disabled={!formData.date || !!dateError} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] disabled:bg-[#f5f5f4] disabled:text-gray-400 appearance-none" required><option value="">請選擇時段</option>{generateTimeSlots(formData.date).map(slot => (<option key={slot} value={slot}>{slot}</option>))}</select>{!formData.date ? <p className="text-xs text-[#a8a29e] mt-2 pl-1">請先選擇日期</p> : (!dateError && <p className="text-xs text-[#a8a29e] mt-2 pl-1 font-bold">{new Date(formData.date).getDay() === 0 || new Date(formData.date).getDay() === 6 ? '週六至週日 07:00-17:00' : '週三至週五 07:00-15:00'}</p>)}</>) : (<><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">包場時段 (起 ~ 迄)</label><div className="flex gap-2 items-center"><div className="flex-1"><select name="time" value={formData.time} onChange={handleInputChange} disabled={!formData.date} className="w-full px-3 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] text-sm appearance-none" required><option value="">開始</option>{generateSpaceStartTimes().map(t => (<option key={t} value={t}>{t}</option>))}</select></div><span className="text-[#8c7b70]">~</span><div className="flex-1"><select name="endTime" value={formData.endTime} onChange={handleInputChange} disabled={!formData.date} className="w-full px-3 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] text-sm appearance-none" required><option value="">結束</option>{generateSpaceEndTimes().map(t => (<option key={t} value={t}>{t}</option>))}</select></div></div><p className="text-xs text-[#a8a29e] mt-2 pl-1">起 07:00-19:00 / 迄 09:00-21:00</p></>)}</div></div>
+                        <div className="grid md:grid-cols-2 gap-6"><div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">姓名</label><input type="text" name="name" value={formData.name} onChange={handleInputChange} placeholder="請輸入您的姓名" className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" required /></div><div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">聯絡電話</label><input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} placeholder="0910-123688" className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" required /></div></div>
+                        <div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">人數</label><div className="flex items-center gap-4"><input type="range" min="1" max={reservationType === 'space' ? "50" : "10"} step="1" name="people" value={formData.people} onChange={handleInputChange} className="flex-1 h-2 bg-[#e7e5e4] rounded-lg appearance-none cursor-pointer accent-[#8c7b70]"/><span className="text-xl font-bold text-[#44403c] w-12 text-center">{formData.people} 人</span></div></div>
+                        {reservationType === 'space' && (<div className="bg-[#fcfaf8] p-4 rounded-xl border border-[#e7e5e4] animate-fade-in"><label className="block text-sm font-bold text-[#5d5c56] mb-3 flex items-center gap-2"><Monitor size={16} /> 設備需求 (可複選)</label><div className="flex flex-wrap gap-4">{['麥克風', '螢幕', '其他'].map((item) => (<label key={item} className="flex items-center gap-2 cursor-pointer select-none group"><div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${formData.equipment.includes(item) ? 'bg-[#8c7b70] border-[#8c7b70]' : 'bg-white border-[#d6c0a8] group-hover:border-[#8c7b70]'}`}>{formData.equipment.includes(item) && <CheckCircle size={12} className="text-white" />}</div><input type="checkbox" className="hidden" checked={formData.equipment.includes(item)} onChange={() => handleEquipmentChange(item)} /><span className={`text-sm ${formData.equipment.includes(item) ? 'text-[#8c7b70] font-bold' : 'text-[#5d5c56]'}`}>{item}</span></label>))}</div>{formData.equipment.includes('其他') && (<div className="mt-3 animate-fade-in"><input type="text" name="otherEquipment" value={formData.otherEquipment} onChange={handleInputChange} placeholder="請填寫其他設備需求..." className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-white focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-sm text-[#44403c]"/></div>)}</div>)}
+                        <div className="border border-[#e7e5e4] rounded-xl overflow-hidden bg-[#fdfbf7]"><button type="button" onClick={() => setShowMenuInReservation(!showMenuInReservation)} className="w-full flex items-center justify-between p-4 bg-[#f5f5f4] hover:bg-[#e7e5e4] transition-colors"><span className="font-bold text-[#5d5c56] flex items-center gap-2"><Utensils size={18}/> 預先點餐 (選填)</span><span className="text-sm text-[#8c7b70] flex items-center gap-2">{Object.keys(cart).length > 0 ? `已選 ${Object.keys(cart).length} 項` : '瀏覽菜單'} <ChevronRight size={16} className={`transition-transform ${showMenuInReservation ? 'rotate-90' : ''}`} /></span></button>{showMenuInReservation && (<div className="p-4 max-h-80 overflow-y-auto"><div className="space-y-6">{MenuCategories.map((cat) => (<div key={cat.id}><h4 className="text-sm font-bold text-[#8c7b70] mb-2 flex items-center gap-1 border-b border-[#d6c0a8] pb-1">{cat.icon} {cat.name}</h4><div className="space-y-2">{MenuItems[cat.id].map(item => (<MenuSelectionItem key={item.id} item={item} />))}</div></div>))}</div></div>)}{Object.keys(cart).length > 0 && !showMenuInReservation && (<div className="p-4 bg-white border-t border-[#e7e5e4]"><h4 className="text-sm font-bold text-[#44403c] mb-2">已選餐點：</h4><div className="space-y-1 text-sm text-[#5d5c56] mb-3">{Object.entries(cart).map(([id, qty]) => {let item; Object.values(MenuItems).forEach(cat => {const found = cat.find(i => i.id === id); if (found) item = found;}); return item ? <div key={id} className="flex justify-between"><span>{item.name}</span><span>x {qty}</span></div> : null;})}</div><div className="text-right font-bold text-[#8c7b70]">預計金額：NT.{getCartTotal()}</div></div>)}</div>
+                        <div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">備註需求</label><textarea name="notes" value={formData.notes} onChange={handleInputChange} placeholder={reservationType === 'space' ? "請簡述活動性質或特殊需求..." : "如有兒童座椅或過敏食材請告知..."} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] h-24 resize-none"></textarea></div>
+                        {reservationType === 'space' && (<div className="bg-[#fff7ed] border border-[#ffedd5] text-[#9a3412] px-4 py-3 rounded-lg text-sm flex items-start gap-2"><Info size={16} className="mt-0.5 shrink-0"/> 空間包場送出後不代表預約成功，需等候人員電話確認檔期與細節。</div>)}
+                        <div className="flex gap-2 mt-4">{submitStatus === 'copied' ? (<button type="button" onClick={() => window.open(LINE_URL, '_blank')} className="flex-1 py-4 bg-[#06c755] text-white rounded-xl hover:bg-[#05b34c] transition-colors shadow-lg flex items-center justify-center gap-2 animate-pulse"><ExternalLink size={20} /> 開啟 LINE</button>) : (<button type="submit" name="line" className="flex-1 py-4 bg-[#06c755] text-white font-bold text-lg rounded-xl hover:bg-[#05b34c] transition-all shadow-lg active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"><ClipboardList size={20} /> LINE 預訂</button>)}<button type="submit" name="email" className="flex-1 py-4 bg-white border-2 border-[#8c7b70] text-[#8c7b70] font-bold text-lg rounded-xl hover:bg-[#8c7b70] hover:text-white transition-all shadow-sm active:scale-[0.99] disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"><Mail size={20} /> Email 預訂</button></div>
+                        <p className="text-xs text-center text-[#a8a29e] mt-2">預訂後請等候店家確認回覆</p>
+                      </form>
+                    </div>
+                  </div>
+                )}
+              </main>
+              <footer className="bg-[#e7e5e4] text-[#5d5c56] py-12 px-4 mt-auto">
+                <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+                  <div className="text-center md:text-left"><h3 className="text-xl font-bold text-[#44403c] mb-2">溫柔時光Life&Coffee</h3><p className="text-sm tracking-wide">GENTLE TIME LIFE & COFFEE</p></div>
+                  <div className="text-center md:text-right space-y-2 text-sm"><p>台中市中區臺灣大道一段1號</p><p>0910-123688</p><p className="opacity-70">© 2025 Gentle Time. All rights reserved.</p></div>
+                </div>
+              </footer>
+            </div>
+          );
+        }
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
