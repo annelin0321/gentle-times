@@ -265,23 +265,19 @@
           const [recommendedItem, setRecommendedItem] = useState(null);
 
           const displayNews = useMemo(() => {
-            // Use current date
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-
+            const today = new Date().toISOString().split('T')[0];
             const filtered = newsData
               .filter(item => {
                 if (!item.startDate || !item.endDate) return false;
-                
-                // Parse dates robustly (handling YYYY/MM/DD and YYYY-MM-DD)
+                // Simple string comparison for YYYY-MM-DD
                 const start = new Date(item.startDate.replace(/\//g, '-'));
                 const end = new Date(item.endDate.replace(/\//g, '-'));
-                
-                // Set times to handle comparison correctly
                 start.setHours(0, 0, 0, 0);
                 end.setHours(23, 59, 59, 999);
-
-                return start <= today && end >= today;
+                // Using new Date() for today comparison
+                const now = new Date();
+                now.setHours(0,0,0,0);
+                return start <= now && end >= now;
               })
               .sort((a, b) => {
                 if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
@@ -297,10 +293,19 @@
             const day = date.getDay();
             const slots = [];
             if (day === 1 || day === 2) return [];
-            let startHour = 7;
+            // Reservation: Open + 1hr to Close - 1hr
+            let startHour = 8; // Open 7:00 + 1 = 8:00
             let startMin = 0;
             let endHour, endMin;
-            if (day === 0 || day === 6) { endHour = 17; endMin = 0; } else { endHour = 15; endMin = 0; }
+            if (day === 0 || day === 6) { 
+              // Sat, Sun: Close 17:00 - 1 = 16:00
+              endHour = 16; 
+              endMin = 0; 
+            } else { 
+              // Wed-Fri: Close 15:00 - 1 = 14:00
+              endHour = 14; 
+              endMin = 0; 
+            }
             let currentH = startHour;
             let currentM = startMin;
             while (currentH < endHour || (currentH === endHour && currentM <= endMin)) {
@@ -337,10 +342,22 @@
             const day = date.getDay();
             const slots = [];
             if (day === 1 || day === 2) return [];
-            let startHour = 10; 
+            
+            // Bento: Open + 1hr to Close - 1hr
+            let startHour = 8; // Open 7:00 + 1 = 8:00
             let startMin = 0;
             let endHour, endMin;
-            if (day === 0 || day === 6) { endHour = 16; endMin = 30; } else { endHour = 14; endMin = 30; }
+            
+            if (day === 0 || day === 6) { 
+              // Sat, Sun: Close 17:00 - 1 = 16:00
+              endHour = 16; 
+              endMin = 0; 
+            } else { 
+              // Wed-Fri: Close 15:00 - 1 = 14:00
+              endHour = 14; 
+              endMin = 0; 
+            }
+
             let currentH = startHour;
             let currentM = startMin;
             while (currentH < endHour || (currentH === endHour && currentM <= endMin)) {
@@ -767,7 +784,7 @@
                        <div className="bg-white rounded-[2rem] p-8 shadow-md border border-[#e7e5e4] sticky top-24">
                          <h3 className="text-xl font-bold text-[#44403c] mb-6">預訂資料</h3>
                          <form className="space-y-4" onSubmit={handleBentoSubmit}>
-                           <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">取餐日期</label><input name="date" type="date" value={bentoFormData.date} onChange={handleBentoInputChange} className={`w-full px-4 py-2 rounded-lg border bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] ${bentoDateError ? 'border-red-500' : 'border-[#e7e5e4]'}`} required />{bentoDateError && <p className="text-xs text-red-500 mt-2 pl-1 flex items-center gap-1 font-bold animate-pulse"><AlertCircle size={14}/> {bentoDateError}</p>}</div><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">取餐時間</label><select name="time" value={bentoFormData.time} onChange={handleBentoInputChange} disabled={!bentoFormData.date || !!bentoDateError} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] disabled:bg-[#f5f5f4] disabled:text-gray-400 appearance-none" required><option value="">請選擇時段</option>{generateBentoTimeSlots(bentoFormData.date).map(slot => (<option key={slot} value={slot}>{slot}</option>))}</select>{!bentoFormData.date ? <p className="text-xs text-[#a8a29e] mt-2 pl-1">請先選擇日期</p> : (!bentoDateError && <p className="text-xs text-[#a8a29e] mt-2 pl-1 font-bold">{new Date(bentoFormData.date).getDay() === 0 || new Date(bentoFormData.date).getDay() === 6 ? '週六、週日 10:00-16:30' : '平日 10:00-14:30'}</p>)}</div></div>
+                           <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">取餐日期</label><input name="date" type="date" value={bentoFormData.date} onChange={handleBentoInputChange} className={`w-full px-4 py-2 rounded-lg border bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] ${bentoDateError ? 'border-red-500' : 'border-[#e7e5e4]'}`} required />{bentoDateError && <p className="text-xs text-red-500 mt-2 pl-1 flex items-center gap-1 font-bold animate-pulse"><AlertCircle size={14}/> {bentoDateError}</p>}</div><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">取餐時間</label><select name="time" value={bentoFormData.time} onChange={handleBentoInputChange} disabled={!bentoFormData.date || !!bentoDateError} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] disabled:bg-[#f5f5f4] disabled:text-gray-400 appearance-none" required><option value="">請選擇時段</option>{generateBentoTimeSlots(bentoFormData.date).map(slot => (<option key={slot} value={slot}>{slot}</option>))}</select>{!bentoFormData.date ? <p className="text-xs text-[#a8a29e] mt-2 pl-1">請先選擇日期</p> : (!bentoDateError && <p className="text-xs text-[#a8a29e] mt-2 pl-1 font-bold">{new Date(bentoFormData.date).getDay() === 0 || new Date(bentoFormData.date).getDay() === 6 ? '週六、週日 08:00-16:00' : '平日 08:00-14:00'}</p>)}</div></div>
                            <div><label className="block text-sm font-medium text-[#5d5c56] mb-1">口味與數量</label><div className="w-full px-4 py-3 rounded-lg border border-[#e7e5e4] bg-[#f5f5f4] min-h-[6rem] text-sm text-[#44403c] whitespace-pre-wrap">{Object.keys(bentoCart).length > 0 ? getBentoSummaryText() : <span className="text-gray-400">請由左側菜單點選增加數量...</span>}</div></div>
                            <div><label className="block text-sm font-medium text-[#5d5c56] mb-1">總金額</label><div className="w-full px-4 py-3 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] text-lg font-bold text-[#8c7b70] flex items-center gap-1">NT. <span>{getBentoCartTotal()}</span></div></div>
                            <div className="grid grid-cols-2 gap-4"><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">訂購人姓名</label><input name="name" type="text" value={bentoFormData.name} onChange={handleBentoInputChange} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" placeholder="請輸入姓名" required /></div><div><label className="block text-sm font-medium text-[#5d5c56] mb-1">聯絡電話</label><input name="phone" type="tel" value={bentoFormData.phone} onChange={handleBentoInputChange} className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" placeholder="09xx-xxx-xxx" required /></div></div>
@@ -786,7 +803,7 @@
                       {reservationType === 'space' && (<div className="bg-[#f5f5f4] p-6 rounded-2xl mb-8 border border-[#d6c0a8] text-[#5d5c56] space-y-4 text-sm"><h3 className="text-lg font-bold text-[#44403c] flex items-center gap-2 mb-2"><Info size={20} className="text-[#8c7b70]" /> 溫柔時光包場資訊</h3><div className="space-y-3"><div><h4 className="font-bold text-[#44403c] mb-1">收費標準</h4><ul className="list-disc pl-5 space-y-1"><li><span className="font-medium text-[#8c7b70]">週三至週五</span>：4 小時 $5,000（可折抵 $3,000 餐點）</li><li><span className="font-medium text-[#8c7b70]">週六、週日</span>：4 小時 $6,000（可折抵 $4,000 餐點）</li></ul></div><div><h4 className="font-bold text-[#44403c] mb-1">人數限制</h4><p>限 20 人，第 21 人起每人酌收 $200。</p></div><div><h4 className="font-bold text-[#44403c] mb-1">超時費用</h4><p>逾時 10 分鐘以 1 小時計費。</p></div><div className="pt-2 border-t border-[#d6c0a8]/30 mt-2"><h4 className="font-bold text-[#44403c] mb-2">💡 溫馨提醒</h4><ul className="space-y-1 list-none"><li className="flex items-start gap-2"><span className="text-[#8c7b70]">📅</span> <span>需提前 7 天預訂，2 日內支付 30% 訂金保障場地。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🍽</span> <span>提供包場專屬菜單，請於活動 3 天前確認餐點品項。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🪑</span> <span>活動前 30 分鐘可進場佈置與擺放桌椅。</span></li><li className="flex items-start gap-2"><span className="text-[#8c7b70]">🚫</span> <span>禁帶外食，歡迎選擇店內精選餐點。</span></li></ul></div></div></div>)}
                       <form onSubmit={handleSubmit} className="space-y-6">
                         <div className="mb-6"><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1 flex items-center gap-2"><PartyPopper size={16} /> 活動名稱 (選填)</label><input type="text" name="eventName" value={formData.eventName} onChange={handleInputChange} placeholder={reservationType === 'space' ? "例如：慶生會、公司會議" : "例如：家庭聚餐"} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]"/></div>
-                        <div className="grid md:grid-cols-2 gap-6"><div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">預約日期</label><input type="date" name="date" value={formData.date} onChange={handleInputChange} className={`w-full px-5 py-3 rounded-xl border bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] ${dateError ? 'border-red-500' : 'border-[#e7e5e4]'}`} required />{dateError && <p className="text-xs text-red-500 mt-2 pl-1 flex items-center gap-1 font-bold animate-pulse"><AlertCircle size={14}/> {dateError}</p>}{formData.date && !dateError && <p className="text-xs text-[#8c7b70] mt-1 pl-1 flex items-center gap-1"><CheckCircle size={12}/> {reservationType === 'space' ? '包場日期' : '營業日'}</p>}</div><div>{reservationType === 'table' ? (<><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">預約時間</label><select name="time" value={formData.time} onChange={handleInputChange} disabled={!formData.date || !!dateError} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] disabled:bg-[#f5f5f4] disabled:text-gray-400 appearance-none" required><option value="">請選擇時段</option>{generateTimeSlots(formData.date).map(slot => (<option key={slot} value={slot}>{slot}</option>))}</select>{!formData.date ? <p className="text-xs text-[#a8a29e] mt-2 pl-1">請先選擇日期</p> : (!dateError && <p className="text-xs text-[#a8a29e] mt-2 pl-1 font-bold">{new Date(formData.date).getDay() === 0 || new Date(formData.date).getDay() === 6 ? '週六至週日 07:00-17:00' : '週三至週五 07:00-15:00'}</p>)}</>) : (<><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">包場時段 (起 ~ 迄)</label><div className="flex gap-2 items-center"><div className="flex-1"><select name="time" value={formData.time} onChange={handleInputChange} disabled={!formData.date} className="w-full px-3 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] text-sm appearance-none" required><option value="">開始</option>{generateSpaceStartTimes().map(t => (<option key={t} value={t}>{t}</option>))}</select></div><span className="text-[#8c7b70]">~</span><div className="flex-1"><select name="endTime" value={formData.endTime} onChange={handleInputChange} disabled={!formData.date} className="w-full px-3 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] text-sm appearance-none" required><option value="">結束</option>{generateSpaceEndTimes().map(t => (<option key={t} value={t}>{t}</option>))}</select></div></div><p className="text-xs text-[#a8a29e] mt-2 pl-1">起 07:00-19:00 / 迄 09:00-21:00</p></>)}</div></div>
+                        <div className="grid md:grid-cols-2 gap-6"><div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">預約日期</label><input type="date" name="date" value={formData.date} onChange={handleInputChange} className={`w-full px-5 py-3 rounded-xl border bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] ${dateError ? 'border-red-500' : 'border-[#e7e5e4]'}`} required />{dateError && <p className="text-xs text-red-500 mt-2 pl-1 flex items-center gap-1 font-bold animate-pulse"><AlertCircle size={14}/> {dateError}</p>}{formData.date && !dateError && <p className="text-xs text-[#8c7b70] mt-1 pl-1 flex items-center gap-1"><CheckCircle size={12}/> {reservationType === 'space' ? '包場日期' : '營業日'}</p>}</div><div>{reservationType === 'table' ? (<><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">預約時間</label><select name="time" value={formData.time} onChange={handleInputChange} disabled={!formData.date || !!dateError} className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] disabled:bg-[#f5f5f4] disabled:text-gray-400 appearance-none" required><option value="">請選擇時段</option>{generateTimeSlots(formData.date).map(slot => (<option key={slot} value={slot}>{slot}</option>))}</select>{!formData.date ? <p className="text-xs text-[#a8a29e] mt-2 pl-1">請先選擇日期</p> : (!dateError && <p className="text-xs text-[#a8a29e] mt-2 pl-1 font-bold">{new Date(formData.date).getDay() === 0 || new Date(formData.date).getDay() === 6 ? '週六至週日 08:00-16:00' : '週三至週五 08:00-14:00'}</p>)}</>) : (<><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">包場時段 (起 ~ 迄)</label><div className="flex gap-2 items-center"><div className="flex-1"><select name="time" value={formData.time} onChange={handleInputChange} disabled={!formData.date} className="w-full px-3 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] text-sm appearance-none" required><option value="">開始</option>{generateSpaceStartTimes().map(t => (<option key={t} value={t}>{t}</option>))}</select></div><span className="text-[#8c7b70]">~</span><div className="flex-1"><select name="endTime" value={formData.endTime} onChange={handleInputChange} disabled={!formData.date} className="w-full px-3 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c] text-sm appearance-none" required><option value="">結束</option>{generateSpaceEndTimes().map(t => (<option key={t} value={t}>{t}</option>))}</select></div></div><p className="text-xs text-[#a8a29e] mt-2 pl-1">起 07:00-19:00 / 迄 09:00-21:00</p></>)}</div></div>
                         <div className="grid md:grid-cols-2 gap-6"><div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">姓名</label><input type="text" name="name" value={formData.name} onChange={handleInputChange} placeholder="請輸入您的姓名" className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" required /></div><div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">聯絡電話</label><input type="tel" name="phone" value={formData.phone} onChange={handleInputChange} placeholder="0910-123688" className="w-full px-5 py-3 rounded-xl border border-[#e7e5e4] bg-[#fdfbf7] focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-[#44403c]" required /></div></div>
                         <div><label className="block text-sm font-bold text-[#5d5c56] mb-2 pl-1">人數</label><div className="flex items-center gap-4"><input type="range" min="1" max={reservationType === 'space' ? "50" : "10"} step="1" name="people" value={formData.people} onChange={handleInputChange} className="flex-1 h-2 bg-[#e7e5e4] rounded-lg appearance-none cursor-pointer accent-[#8c7b70]"/><span className="text-xl font-bold text-[#44403c] w-12 text-center">{formData.people} 人</span></div></div>
                         {reservationType === 'space' && (<div className="bg-[#fcfaf8] p-4 rounded-xl border border-[#e7e5e4] animate-fade-in"><label className="block text-sm font-bold text-[#5d5c56] mb-3 flex items-center gap-2"><Monitor size={16} /> 設備需求 (可複選)</label><div className="flex flex-wrap gap-4">{['麥克風', '螢幕', '其他'].map((item) => (<label key={item} className="flex items-center gap-2 cursor-pointer select-none group"><div className={`w-5 h-5 rounded border flex items-center justify-center transition-colors ${formData.equipment.includes(item) ? 'bg-[#8c7b70] border-[#8c7b70]' : 'bg-white border-[#d6c0a8] group-hover:border-[#8c7b70]'}`}>{formData.equipment.includes(item) && <CheckCircle size={12} className="text-white" />}</div><input type="checkbox" className="hidden" checked={formData.equipment.includes(item)} onChange={() => handleEquipmentChange(item)} /><span className={`text-sm ${formData.equipment.includes(item) ? 'text-[#8c7b70] font-bold' : 'text-[#5d5c56]'}`}>{item}</span></label>))}</div>{formData.equipment.includes('其他') && (<div className="mt-3 animate-fade-in"><input type="text" name="otherEquipment" value={formData.otherEquipment} onChange={handleInputChange} placeholder="請填寫其他設備需求..." className="w-full px-4 py-2 rounded-lg border border-[#e7e5e4] bg-white focus:outline-none focus:ring-2 focus:ring-[#d6c0a8] text-sm text-[#44403c]"/></div>)}</div>)}
